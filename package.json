@@ -1,0 +1,12 @@
+{
+  "name": "braai-weather",
+  "private": true,
+  "type": "module",
+  "description": "Braai Weather PWA + daily push notification sender",
+  "scripts": {
+    "notify": "node scripts/notify.mjs"
+  },
+  "dependencies": {
+    "web-push": "^3.6.7"
+  }
+}

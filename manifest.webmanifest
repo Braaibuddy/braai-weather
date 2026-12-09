@@ -1,0 +1,16 @@
+{
+  "name": "Braai Weather",
+  "short_name": "Braai",
+  "description": "The best days and times this week to braai, with a focus on wind.",
+  "start_url": "./#/week",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#170d0a",
+  "theme_color": "#170d0a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

@@ -1,0 +1,28 @@
+name: Daily braai notification
+
+on:
+  schedule:
+    - cron: '0 6 * * *'   # 06:00 UTC = 08:00 in South Africa (SAST)
+  workflow_dispatch: {}   # "Run workflow" button for testing
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run notify
+        env:
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+          PUSH_SUBSCRIPTIONS: ${{ secrets.PUSH_SUBSCRIPTIONS }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          BRAAI_LAT: ${{ vars.BRAAI_LAT }}
+          BRAAI_LON: ${{ vars.BRAAI_LON }}
+          BRAAI_PLACE: ${{ vars.BRAAI_PLACE }}
+          GREAT_THRESHOLD: ${{ vars.GREAT_THRESHOLD }}
+          APP_URL: ${{ vars.APP_URL }}

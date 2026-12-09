@@ -1,0 +1,117 @@
+# 🔥 Braai Weather
+
+A mobile-first PWA that tells you the best days and times this week to braai, with the focus on wind.
+Plain HTML/CSS/JS, no build step, no API keys. Forecast from [Open-Meteo](https://open-meteo.com/).
+
+## What it does
+
+- **Week view**: 7 days with score /10, best 3-hour window, max gust, sky, rain chance, temperature and sunset. The top 1–2 days are highlighted.
+- **Day view**: hour-by-hour strip with a wind/gust chart, a sky tile (blue vs cloud), sun brightness, wind direction, rain, temperature and hourly score. Best window and golden hour (the last hour before sunset) are marked.
+- **Locations**: search any town or suburb, use GPS, save several and switch. Default: Observatory, Cape Town.
+- **Shopping list**: braai baskets (Classic, Chicken, Wors & rolls, Fire kit), quick-add items, your own items, tick off. Links to Checkers, Pick n Pay, Woolworths and SPAR specials, and Grocify.
+- **Notifications**: today's score each morning plus a heads-up 1–2 days before a great braai day.
+- **Offline**: the app and the last forecast for each place are cached.
+- Dark and light themes (follows your phone, or pick one under Alerts).
+
+## The score
+
+Each day's score comes from its **best 3-hour window between 11:00 and one hour after sunset**. Every hour is scored:
+
+| Part | Weight | Rules |
+|---|---|---|
+| Wind | 40% | Gusts count 70%, average speed 30%. Under 15 km/h great, 15–25 ok, gusts over 30 poor |
+| Sun & sky | 30% | Less cloud, higher score |
+| Rain & temp | 30% | 20–28°C ideal; falls off below 20 and above 28 |
+
+Two gates sit on top: rain chance over 40% nearly kills the hour, and gusts over 30 km/h scale the whole hour down (to about half at 50 km/h), so a sunny but howling southeaster day can't sneak a 7.
+The logic lives in [`js/score.js`](js/score.js) if you want to tweak it.
+
+## Run it locally
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000.
+
+## Deploy for free
+
+### Option A: GitHub Pages (recommended: the notification job lives in the same repo)
+
+1. Create a new repository on GitHub (e.g. `braai-weather`). On a free account Pages needs it to be **public**. The code holds no secrets: the private push key stays in `.secrets/`, which is git-ignored.
+2. Push this folder:
+
+   ```bash
+   git remote add origin https://github.com/<you>/braai-weather.git
+   git push -u origin main
+   ```
+
+3. On GitHub: **Settings → Pages → Build and deployment → Source: Deploy from a branch → `main` / `(root)` → Save**.
+4. After a minute the app is live at `https://<you>.github.io/braai-weather/`.
+
+### Option B: Netlify
+
+Go to https://app.netlify.com/drop and drag this folder in, or connect the GitHub repo (publish directory `.`, no build command). `netlify.toml` is included.
+
+### Add it to your home screen
+
+- **iPhone (Safari)**: open the URL → **Share** → **Add to Home Screen**.
+- **Android (Chrome)**: open the URL → ⋮ menu → **Install app** / **Add to Home screen**.
+
+## Push notifications
+
+### What each phone needs
+
+| | iPhone | Android |
+|---|---|---|
+| Version | iOS / iPadOS **16.4 or newer** | Any recent Chrome, Edge, Firefox or Samsung Internet |
+| Install | **Must be added to the Home Screen** and opened from there. Safari tabs can't receive web push | Works in the browser; installing is optional |
+| Permission | Tap **Turn on** in the app's Alerts tab (iOS only allows the prompt after a tap) | Same |
+| HTTPS | Required (GitHub Pages and Netlify provide it) | Required |
+
+Two kinds of notification are built in:
+
+1. **In-app (no setup)**: when you open the app, it shows today's score once a day. It only fires when you open the app.
+2. **Real daily push (free, ~5 minutes of setup)**: a GitHub Actions job ([`.github/workflows/notify.yml`](.github/workflows/notify.yml)) runs every morning at **08:00 SAST**, fetches the forecast, scores it with the same code as the app, and sends Web Push to your phone(s). It runs even when the app is closed. No server and no paid service.
+
+### Set up the daily push
+
+1. Deploy the app (above) and add it to your home screen. On iPhone, open it from the home screen icon.
+2. In the app, open **Alerts → Turn on**, then **Copy push code**.
+3. On GitHub, open the repo's **Settings → Secrets and variables → Actions** and add these **secrets**:
+
+   | Secret | Value |
+   |---|---|
+   | `VAPID_PUBLIC_KEY` | `publicKey` from `.secrets/vapid.json` (also in `js/config.js`) |
+   | `VAPID_PRIVATE_KEY` | `privateKey` from `.secrets/vapid.json` (keep this private) |
+   | `VAPID_SUBJECT` | `mailto:` plus your email, e.g. `mailto:you@example.com` |
+   | `PUSH_SUBSCRIPTIONS` | The push code you copied. For several phones, wrap them in a list: `[ {...}, {...} ]` |
+
+4. Optional **variables** (same page, *Variables* tab). Leave them out to use Observatory:
+   `BRAAI_LAT`, `BRAAI_LON`, `BRAAI_PLACE` (name shown in the message), `GREAT_THRESHOLD` (default `8`), `APP_URL` (your Pages URL, so tapping the notification opens the right day).
+5. Test it: **Actions → Daily braai notification → Run workflow**. Your phone should buzz within a few seconds.
+
+Good to know:
+- GitHub can start scheduled jobs a few minutes late, and it pauses schedules in repos with no activity for 60 days. Any commit, or re-enabling the workflow under Actions, starts it again.
+- If a phone stops getting pushes (reinstalled app, cleared data), copy a fresh push code into `PUSH_SUBSCRIPTIONS`. The job log says "Subscription expired" when that happens.
+- New keys: `python3 scripts/vapid_keys.py`, then update `js/config.js` and both secrets, and re-copy the push code.
+
+### Even simpler alternative: ntfy
+
+If you don't want to deal with home screen installs or push codes, install the free **ntfy** app ([iOS](https://apps.apple.com/app/ntfy/id1625396347) / [Android](https://play.google.com/store/apps/details?id=io.heckel.ntfy)), subscribe to a hard-to-guess topic name such as `braai-7f3k2q`, and add that name as the `NTFY_TOPIC` secret. The same GitHub job posts there too. ntfy topics are public to anyone who guesses the name, so don't use something obvious.
+
+## Files
+
+```
+index.html              app shell
+css/app.css             styles (fire & sunset, dark/light)
+js/app.js               views, routing, locations, notifications
+js/score.js             braai score engine (shared with the push job)
+js/api.js               Open-Meteo forecast + geocoding
+js/shop.js              shopping list
+js/store.js             localStorage
+js/config.js            default location + public push key
+sw.js                   service worker (offline + push)
+scripts/notify.mjs      daily push sender (GitHub Actions)
+scripts/vapid_keys.py   generate push keys
+```

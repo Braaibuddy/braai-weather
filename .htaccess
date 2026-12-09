@@ -1,0 +1,19 @@
+# Braai Weather: settings for this folder only (Apache / LiteSpeed hosting).
+# Serve the app's own index.html, and keep WordPress rewrites out of this folder.
+DirectoryIndex index.html
+<IfModule mod_rewrite.c>
+  RewriteEngine Off
+</IfModule>
+
+AddType application/manifest+json .webmanifest
+AddType text/javascript .js
+
+# Always check for a new service worker and app files, so updates reach phones quickly.
+<IfModule mod_headers.c>
+  <FilesMatch "^(sw\.js|index\.html|manifest\.webmanifest)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "^sw\.js$">
+    Header set Service-Worker-Allowed "/braai/"
+  </FilesMatch>
+</IfModule>

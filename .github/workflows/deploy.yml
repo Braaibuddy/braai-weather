@@ -1,0 +1,65 @@
+name: Deploy to website
+
+# Uploads the app to your own hosting over FTP (with TLS) whenever app files change.
+# Secrets needed: FTP_SERVER, FTP_USERNAME, FTP_PASSWORD
+# Optional variable: FTP_DIR (folder on the server, default "/": use a dedicated FTP account
+# whose home folder is public_html/braai). Optional variable FTP_VERIFY_CERT=no if your host's
+# certificate doesn't match the server name (see README).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'sw.js'
+      - 'manifest.webmanifest'
+      - '.htaccess'
+      - 'css/**'
+      - 'js/**'
+      - 'icons/**'
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Collect the app files
+        run: |
+          mkdir site
+          cp -R index.html sw.js manifest.webmanifest .htaccess css js icons site/
+          find site -type f | sort
+
+      - name: Install lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Upload over FTP
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_DIR: ${{ vars.FTP_DIR || '/' }}
+          FTP_VERIFY_CERT: ${{ vars.FTP_VERIFY_CERT || 'yes' }}
+        run: |
+          if [ -z "$FTP_SERVER" ] || [ -z "$FTP_USERNAME" ] || [ -z "$FTP_PASSWORD" ]; then
+            echo "::error::Add the FTP_SERVER, FTP_USERNAME and FTP_PASSWORD secrets first (see README)."
+            exit 1
+          fi
+          export LFTP_PASSWORD="$FTP_PASSWORD"   # read by --env-password, never printed
+          lftp -e "
+            set ftp:ssl-force true;
+            set ftp:ssl-protect-data true;
+            set ssl:verify-certificate $FTP_VERIFY_CERT;
+            set net:max-retries 2;
+            set net:timeout 20;
+            open --user '$FTP_USERNAME' --env-password '$FTP_SERVER';
+            mirror --reverse --verbose --parallel=4 site/ '$FTP_DIR';
+            bye
+          "
+          echo "Deployed. Open your site and pull to refresh."
+        shell: bash

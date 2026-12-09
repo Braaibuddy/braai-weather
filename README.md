@@ -53,6 +53,19 @@ Then open http://localhost:8000.
 
 Go to https://app.netlify.com/drop and drag this folder in, or connect the GitHub repo (publish directory `.`, no build command). `netlify.toml` is included.
 
+### Option C: your own website (FTP, deploys automatically)
+
+The app runs at `https://www.pierrejaakphotgraphy.co.za/braai/` from a `braai` folder inside `public_html`.
+The `.htaccess` in that folder keeps WordPress out and serves the app's own files.
+
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) uploads the app over FTP (TLS) every time app files change on `main`:
+
+1. In cPanel, open **FTP Accounts** and create an account (e.g. `braai`) whose **Directory** is `public_html/braai`. It can only reach that folder.
+2. Add these repository **secrets**: `FTP_SERVER` (e.g. `ftp.pierrejaakphotgraphy.co.za`), `FTP_USERNAME` (the full name cPanel shows, like `braai@pierrejaakphotgraphy.co.za`) and `FTP_PASSWORD`.
+3. Run **Actions → Deploy to website → Run workflow** once to test.
+
+If the log shows a certificate error, set `FTP_SERVER` to the server name your host gives for FTP (cPanel shows it under *Configure FTP Client*). As a last resort, add the variable `FTP_VERIFY_CERT` = `no`.
+
 ### Add it to your home screen
 
 - **iPhone (Safari)**: open the URL → **Share** → **Add to Home Screen**.

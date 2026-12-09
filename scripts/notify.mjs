@@ -48,7 +48,7 @@ if (env.PUSH_SUBSCRIPTIONS) {
 if (subs.length) {
   webpush.setVapidDetails(env.VAPID_SUBJECT || 'mailto:braai@example.com', env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
   for (const sub of subs) for (const m of messages) {
-    try { await webpush.sendNotification(sub, JSON.stringify(m), { TTL: 6 * 3600 }); console.log('push ok'); }
+    try { await webpush.sendNotification(sub, JSON.stringify(m), { TTL: 6 * 3600, urgency: 'high' }); console.log('push ok'); }
     catch (e) { console.error(`push failed (${e.statusCode}): ${e.body || e.message}`); if (e.statusCode === 404 || e.statusCode === 410) console.error('Subscription expired: create a new push code in the app.'); }
   }
 }

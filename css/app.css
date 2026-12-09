@@ -92,7 +92,7 @@ main { max-width: 720px; margin: 0 auto; padding: 10px 16px 24px; outline: none;
 .hero .ring { --c: #2a0f05; background: conic-gradient(#2a0f05 calc(var(--p) * 1%), rgba(42, 15, 5, .18) 0); box-shadow: none; }
 .hero-text { position: relative; z-index: 1; min-width: 0; }
 .eyebrow { margin: 0; font: 700 12px var(--body); text-transform: uppercase; letter-spacing: .12em; opacity: .75; }
-.hero h1 { font-size: 40px; line-height: 1; font-weight: 800; margin: 6px 0 10px; }
+.hero h1 { font-size: clamp(28px, 9vw, 40px); line-height: 1; font-weight: 800; margin: 6px 0 10px; }
 .hero-window { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 700; background: rgba(42, 15, 5, .12); padding: 5px 10px; border-radius: 999px; }
 .hero-verdict { margin: 10px 0 0; font-size: 14px; opacity: .85; }
 .hero.skel, .day-card.skel { min-height: 150px; background: var(--surface); box-shadow: none; animation: pulse 1.4s ease-in-out infinite; }

@@ -20,7 +20,11 @@ function dayName(date, long = false) {
   const tm = new Date(parseDate(t).getTime() + 864e5);
   if (date === t) return 'Today';
   if (date === `${tm.getFullYear()}-${pad(tm.getMonth() + 1)}-${pad(tm.getDate())}`) return 'Tomorrow';
-  return (long ? DOW_LONG : DOW)[d.getDay()];
+  // Days after this coming Sunday belong to next week (weeks run Mon to Sun).
+  const ahead = Math.round((d - parseDate(t)) / 864e5);
+  const toSunday = (7 - parseDate(t).getDay()) % 7;
+  const name = (long ? DOW_LONG : DOW)[d.getDay()];
+  return ahead > toSunday ? `Next ${name}` : name;
 }
 const shortDate = (date) => parseDate(date).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' });
 const hhmm = (iso) => iso.slice(11, 16);
@@ -106,7 +110,7 @@ function renderWeek() {
   const hero = best ? `
     <a class="hero tone-${scoreTone(best.score)}" href="#/day/${best.date}">
       <div class="hero-text">
-        <p class="eyebrow">Best braai this week</p>
+        <p class="eyebrow">Best in 7 days · ${shortDate(best.date)}</p>
         <h1>${dayName(best.date, true)}</h1>
         <p class="hero-window">${I.clock} ${fmtWindow(best.window)}</p>
         <p class="hero-verdict">${best.verdict}${runner ? ` · runner-up <b>${dayName(runner.date, true)}</b>` : ''}</p>

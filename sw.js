@@ -1,5 +1,5 @@
 // Braai Weather service worker: offline app shell, cached forecasts, push notifications.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = `braai-shell-${VERSION}`;
 const RUNTIME = 'braai-runtime';
 const ASSETS = [
@@ -9,7 +9,7 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('braai-shell-') && k !== SHELL).map((k) => caches.delete(k))))
@@ -37,7 +37,7 @@ self.addEventListener('fetch', (e) => {
   }
   // App shell: network first (so updates land straight away), cache when offline.
   if (url.origin === location.origin) {
-    e.respondWith(fetch(request).then((res) => {
+    e.respondWith(fetch(request, { cache: 'no-cache' }).then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(SHELL).then((c) => c.put(request, copy)); }
       return res;
     }).catch(() => caches.match(request, { ignoreSearch: true }).then((hit) => hit || caches.match('index.html'))));

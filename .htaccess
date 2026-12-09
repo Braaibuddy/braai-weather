@@ -10,7 +10,7 @@ AddType text/javascript .js
 
 # Always check for a new service worker and app files, so updates reach phones quickly.
 <IfModule mod_headers.c>
-  <FilesMatch "^(sw\.js|index\.html|manifest\.webmanifest)$">
+  <FilesMatch "\.(js|css|html|webmanifest)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
   <FilesMatch "^sw\.js$">

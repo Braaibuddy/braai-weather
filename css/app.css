@@ -404,3 +404,9 @@ html.gate-open body > :not(.gate) { visibility: hidden; }
 .pl-top .muted, .pl-meta { font-size: 13px; }
 .pl-mail { margin: 2px 0; font-size: 14px; word-break: break-all; }
 .pl-mail a { color: var(--flame); }
+
+/* Pages opened from Braaicast's emails (verify email, new password) */
+.link-page { margin-top: 18px; }
+.link-icon { width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 4px; display: grid; place-items: center; font: 700 32px/1 var(--body); color: #fffaf2; }
+.link-icon.ok { background: #2f8f4e; }
+.link-icon.bad { background: #c4261a; }

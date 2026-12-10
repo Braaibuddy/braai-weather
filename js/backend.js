@@ -111,6 +111,21 @@ export async function resetPassword(email) {
   await auth.sendPasswordResetEmail(a, email);
 }
 
+// Links in Firebase's emails (verify email, new password) open Braaicast itself.
+export async function useEmailLink(mode, code) {
+  const { a, auth } = await load();
+  if (mode === 'resetPassword') return { email: await auth.verifyPasswordResetCode(a, code) };
+  const info = await auth.checkActionCode(a, code);
+  await auth.applyActionCode(a, code);
+  await a.currentUser?.reload().catch(() => {});
+  return { email: info.data?.email || '' };
+}
+
+export async function setNewPassword(code, pw) {
+  const { a, auth } = await load();
+  await auth.confirmPasswordReset(a, code, pw);
+}
+
 export async function signOut() {
   const { a, auth } = await load();
   fb = null;

@@ -6,7 +6,7 @@ import { renderShop } from './shop.js';
 import { renderPlay, cleanupPlay } from './play.js';
 import { startIntro } from './intro.js';
 import { online } from './backend.js';
-import { showGate, checkAccount, signedInHint, accountCardHTML, bindAccount, privacyHTML, renderPlayers } from './account.js';
+import { showGate, handleEmailLink, checkAccount, signedInHint, accountCardHTML, bindAccount, privacyHTML, renderPlayers } from './account.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const view = $('#view');
@@ -474,11 +474,12 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 applyTheme();
 // Everyone signs up first. A phone that's signed in opens straight away (works offline too)
 // and is checked in the background; anyone else sees the sign-up screen over the app.
-const mustSignUp = online() && !signedInHint();
+const emailLink = online() && handleEmailLink();
+const mustSignUp = !emailLink && online() && !signedInHint();
 // Opening screen with today's rating: only when the app opens (or is refreshed) on the Week page.
-let intro = !mustSignUp && /^(#\/?(week\b.*)?)?$/.test(location.hash) ? startIntro() : null;
+let intro = !emailLink && !mustSignUp && /^(#\/?(week\b.*)?)?$/.test(location.hash) ? startIntro() : null;
 if (mustSignUp) showGate({ onDone: () => route() });
-else if (online()) {
+else if (online() && !emailLink) {
   checkAccount().then((r) => {
     if (r && !r.ok) { intro?.close(); intro = null; showGate({ step: r.step, onDone: () => route() }); }
   });

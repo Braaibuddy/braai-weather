@@ -163,6 +163,74 @@ export function showGate({ onDone, step = 'choose' } = {}) {
   if (step === 'name') nameStep(); else chooseStep();
 }
 
+/* ---------- links from Braaicast's emails ---------- */
+// Firebase's emails link to Braaicast (?mode=…&oobCode=…). Returns true if this visit is one of those links.
+const LINK_ERR = {
+  'auth/expired-action-code': 'This link has expired. Ask for a new one from the sign-in screen.',
+  'auth/invalid-action-code': 'This link has already been used or is no longer valid.',
+  'auth/user-disabled': 'This account has been switched off.',
+  'auth/user-not-found': 'This account no longer exists.',
+};
+export function handleEmailLink() {
+  const q = new URLSearchParams(location.search);
+  const mode = q.get('mode'), code = q.get('oobCode');
+  if (!mode || !code) return false;
+  const html = document.documentElement;
+  html.classList.remove('intro-pending');
+  html.classList.add('gate-open');
+  const el = document.createElement('div');
+  el.id = 'gate'; el.className = 'gate';
+  el.innerHTML = `<div class="gate-in">
+      ${$('.brand .flame')?.outerHTML || ''}
+      <h1>Braai<b>cast</b></h1>
+      <div id="gateBody" class="link-page"><p class="gate-busy">Checking your link…</p></div>
+    </div>`;
+  document.body.append(el);
+  const body = $('#gateBody', el);
+  const open = () => location.replace(location.pathname);
+  const show = (title, text, ok = true) => {
+    body.innerHTML = `<div class="gate-form">
+        <div class="link-icon ${ok ? 'ok' : 'bad'}" aria-hidden="true">${ok ? '✓' : '!'}</div>
+        <h2>${title}</h2><p class="muted">${text}</p>
+        <button class="btn btn-fire wide" id="gOpen">Open Braaicast</button>
+      </div>`;
+    $('#gOpen', el).onclick = open;
+  };
+  const fail = (e) => show('That link didn\'t work', LINK_ERR[e?.code] || msg(e), false);
+
+  (async () => {
+    try {
+      if (mode === 'verifyEmail') {
+        const { email } = await be.useEmailLink(mode, code);
+        show('Email verified', `${email ? `<b>${esc(email)}</b> is confirmed. ` : ''}You're all set to braai.`);
+      } else if (mode === 'resetPassword') {
+        const { email } = await be.useEmailLink(mode, code);
+        body.innerHTML = `<form class="gate-form" id="gReset" novalidate>
+            <h2>Choose a new password</h2>
+            <p class="muted">For <b>${esc(email)}</b></p>
+            <input type="email" value="${esc(email)}" autocomplete="username" hidden>
+            <input id="gPw" type="password" placeholder="New password (6+ characters)" autocomplete="new-password" aria-label="New password" enterkeyhint="go">
+            <button class="btn btn-fire wide">Save new password</button>
+            <p class="err" id="gErr" role="alert"></p>
+          </form>`;
+        const f = $('#gReset', el), pw = $('#gPw', el), err = (t) => { $('#gErr', el).textContent = t; };
+        pw.focus();
+        f.onsubmit = async (e) => {
+          e.preventDefault();
+          if (pw.value.length < 6) { err('Use at least 6 characters for your password.'); pw.focus(); return; }
+          const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Saving…';
+          try { await be.setNewPassword(code, pw.value); show('Password changed', 'Sign in with your new password.'); }
+          catch (x) { if (LINK_ERR[x?.code]) fail(x); else { err(msg(x)); b.disabled = false; b.textContent = 'Save new password'; } }
+        };
+      } else if (mode === 'recoverEmail') {
+        const { email } = await be.useEmailLink(mode, code);
+        show('Email changed back', `Your account uses <b>${esc(email)}</b> again. If you didn't ask for the change, choose a new password from the sign-in screen.`);
+      } else show('Unknown link', 'Open Braaicast and try again.', false);
+    } catch (e) { fail(e); }
+  })();
+  return true;
+}
+
 /* ---------- account card in Settings ---------- */
 export const accountCardHTML = () => '<section class="card" id="acct"><h3>Your account</h3><p class="muted">Loading…</p></section>';
 

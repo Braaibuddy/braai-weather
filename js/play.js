@@ -147,6 +147,31 @@ function home(view) {
 function dailyQuiz(view) {
   const day = today();
   if (localStorage.getItem(`braai:daily:${day}`)) { location.hash = '#/play'; return; }
+  const on = be.online();
+
+  // Ask for the name before the first question (no browser pop-up), so the score lands on the board under it.
+  view.innerHTML = `<h1 class="page-title">Daily challenge</h1>
+    <section class="card">
+      <p class="muted">10 questions, 15 seconds each. Faster answers score more. One go per day.</p>
+      ${on ? `<label class="field"><span>Your name for the leaderboard</span><input id="dName" maxlength="20" placeholder="e.g. Braai Boet" value="${esc(getName())}" autocomplete="nickname" enterkeyhint="go"></label>` : ''}
+      <button class="btn btn-fire wide" id="dGo">Start the quiz</button>
+      <p class="err" id="dErr"></p>
+    </section>
+    <a class="btn ghost wide" href="#/play">Back</a>`;
+  const nameIn = view.querySelector('#dName');
+  const go = () => {
+    if (nameIn) {
+      const v = nameIn.value.trim();
+      if (!v) { view.querySelector('#dErr').textContent = 'Add your name first.'; nameIn.focus(); return; }
+      setName(v);
+    }
+    run();
+  };
+  view.querySelector('#dGo').onclick = go;
+  nameIn?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+  nameIn?.addEventListener('input', () => { view.querySelector('#dErr').textContent = ''; });
+  if (nameIn && !nameIn.value) nameIn.focus();
+
   const set = dailySet(day);
   let i = 0, score = 0, correct = 0;
 
@@ -181,12 +206,11 @@ function dailyQuiz(view) {
       <p class="muted center" id="sub">${be.online() ? 'Saving to the leaderboard…' : ''}</p>
       <a class="btn btn-fire wide" href="#/play">See the leaderboard</a>`;
     if (!be.online()) return;
-    let name = getName();
-    if (!name) { name = (prompt('Your name for the leaderboard?') || '').trim().slice(0, 20) || 'Braaier'; setName(name); }
+    const name = getName() || 'Braaier';
     try { await be.submitDaily(day, name, score, correct); view.querySelector('#sub').textContent = 'Saved to today\'s leaderboard.'; }
     catch { const s = view.querySelector('#sub'); if (s) s.textContent = 'Could not save your score (offline or already played today).'; }
   };
-  show();
+  const run = () => show();
 }
 
 /* ---------- live rooms ---------- */

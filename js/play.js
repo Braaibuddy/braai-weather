@@ -97,7 +97,7 @@ function home(view) {
     ${on ? `
     <h2 class="section-title">Play with friends</h2>
     <section class="card">
-      <label class="field"><span>Your name</span><input id="pName" maxlength="20" placeholder="e.g. Braai Boet" value="${esc(getName())}" autocomplete="nickname"></label>
+      <p class="muted">Playing as <b>${esc(getName() || 'you')}</b> · <a href="#/alerts">change name</a></p>
       <div class="row start">
         <span class="muted">Questions</span>
         <div class="seg" role="radiogroup" id="qCount">${[5, 8, 10].map((n) => `<button role="radio" aria-checked="${n === 8}" data-n="${n}">${n}</button>`).join('')}</div>
@@ -109,6 +109,7 @@ function home(view) {
     </section>` : (isOwner() ? `<div class="note fire">Owner note: add your Firebase config in <code>js/firebase-config.js</code> to switch on the leaderboard and live rooms (see README).</div>` : '')}
   `;
   if (!on) return;
+  if (!mine) be.myDaily(day).then((r) => { if (r) { localStorage.setItem(`braai:daily:${day}`, JSON.stringify({ score: r.score, correct: r.correct })); if (/^#\/play\/?$/.test(location.hash)) renderPlay(view); } }).catch(() => {});
 
   be.watchLeaderboard(day, (rows) => {
     const el = view.querySelector('#board'); if (!el) return;
@@ -122,11 +123,7 @@ function home(view) {
     n = +b.dataset.n; view.querySelectorAll('#qCount [data-n]').forEach((x) => x.setAttribute('aria-checked', x === b));
   });
   const err = (m) => { view.querySelector('#pErr').textContent = m; };
-  const needName = () => {
-    const v = view.querySelector('#pName').value.trim();
-    if (!v) { err('Add your name first.'); view.querySelector('#pName').focus(); return null; }
-    setName(v); return v;
-  };
+  const needName = () => getName() || 'Braaier';
   view.querySelector('#create').onclick = async (e) => {
     const name = needName(); if (!name) return;
     e.target.disabled = true; e.target.textContent = 'Lighting the fire…';
@@ -149,28 +146,23 @@ function dailyQuiz(view) {
   if (localStorage.getItem(`braai:daily:${day}`)) { location.hash = '#/play'; return; }
   const on = be.online();
 
-  // Ask for the name before the first question (no browser pop-up), so the score lands on the board under it.
+  // Start screen: one go per account per day, checked with the server before the first question.
   view.innerHTML = `<h1 class="page-title">Daily challenge</h1>
     <section class="card">
       <p class="muted">10 questions, 15 seconds each. Faster answers score more. One go per day.</p>
-      ${on ? `<label class="field"><span>Your name for the leaderboard</span><input id="dName" maxlength="20" placeholder="e.g. Braai Boet" value="${esc(getName())}" autocomplete="nickname" enterkeyhint="go"></label>` : ''}
-      <button class="btn btn-fire wide" id="dGo">Start the quiz</button>
+      ${on ? `<p>Playing as <b>${esc(getName() || 'you')}</b> · <a href="#/alerts">change name</a></p>` : ''}
+      <button class="btn btn-fire wide" id="dGo" ${on ? 'disabled' : ''}>${on ? 'Checking…' : 'Start the quiz'}</button>
       <p class="err" id="dErr"></p>
     </section>
     <a class="btn ghost wide" href="#/play">Back</a>`;
-  const nameIn = view.querySelector('#dName');
-  const go = () => {
-    if (nameIn) {
-      const v = nameIn.value.trim();
-      if (!v) { view.querySelector('#dErr').textContent = 'Add your name first.'; nameIn.focus(); return; }
-      setName(v);
-    }
-    run();
-  };
-  view.querySelector('#dGo').onclick = go;
-  nameIn?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
-  nameIn?.addEventListener('input', () => { view.querySelector('#dErr').textContent = ''; });
-  if (nameIn && !nameIn.value) nameIn.focus();
+  const goBtn = view.querySelector('#dGo');
+  goBtn.onclick = () => run();
+  if (on) {
+    be.myDaily(day).then((r) => {
+      if (r) { localStorage.setItem(`braai:daily:${day}`, JSON.stringify({ score: r.score, correct: r.correct })); location.hash = '#/play'; return; }
+      goBtn.disabled = false; goBtn.textContent = 'Start the quiz';
+    }).catch(() => { goBtn.disabled = false; goBtn.textContent = 'Start the quiz'; view.querySelector('#dErr').textContent = 'No connection: your score may not save.'; });
+  }
 
   const set = dailySet(day);
   let i = 0, score = 0, correct = 0;
@@ -215,7 +207,7 @@ function dailyQuiz(view) {
 
 /* ---------- live rooms ---------- */
 function joinView(view, code) {
-  const name = getName();
+  const name = getName() || 'Braaier';
   if (name) {
     view.innerHTML = '<p class="empty">Joining…</p>';
     be.joinRoom(code, name).then(() => { location.hash = `#/play/room/${code}`; })

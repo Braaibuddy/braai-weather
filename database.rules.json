@@ -3,34 +3,56 @@
     "daily": {
       "$day": {
         ".read": true,
-        ".indexOn": ["score"],
+        ".indexOn": [
+          "score"
+        ],
         "$uid": {
-          ".write": "auth != null && auth.uid === $uid && !data.exists()",
+          ".write": "auth != null && auth.token.email != null && auth.uid === $uid && (!data.exists() || (newData.child('name').val() === 'Former braaier' && newData.child('score').val() === data.child('score').val() && newData.child('correct').val() === data.child('correct').val()))",
           ".validate": "newData.hasChildren(['name', 'score', 'correct', 'at']) && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 20 && newData.child('score').isNumber() && newData.child('score').val() >= 0 && newData.child('score').val() <= 1000 && newData.child('correct').isNumber() && newData.child('correct').val() >= 0 && newData.child('correct').val() <= 10 && newData.child('at').val() === now && $day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)"
         }
       }
     },
     "rooms": {
       "$code": {
-        ".read": "auth != null",
+        ".read": "auth != null && auth.token.email != null",
         ".validate": "$code.matches(/^[A-Z]{4}$/)",
         "meta": {
-          ".write": "auth != null && (!data.exists() || data.child('host').val() === auth.uid)",
+          ".write": "auth != null && auth.token.email != null && (!data.exists() || data.child('host').val() === auth.uid)",
           ".validate": "newData.child('host').val() === auth.uid && newData.child('n').isNumber() && newData.child('n').val() <= 15"
         },
         "players": {
           "$uid": {
-            ".write": "auth != null && (auth.uid === $uid || root.child('rooms').child($code).child('meta').child('host').val() === auth.uid)",
+            ".write": "auth != null && auth.token.email != null && (auth.uid === $uid || root.child('rooms').child($code).child('meta').child('host').val() === auth.uid)",
             ".validate": "root.child('rooms').child($code).child('meta').exists() && newData.child('name').isString() && newData.child('name').val().length <= 20 && newData.child('score').isNumber() && newData.child('score').val() <= 1500"
           }
         },
         "answers": {
           "$q": {
             "$uid": {
-              ".write": "auth != null && auth.uid === $uid && !data.exists()",
+              ".write": "auth != null && auth.token.email != null && auth.uid === $uid && !data.exists()",
               ".validate": "newData.child('i').isNumber() && newData.child('at').val() === now"
             }
           }
+        }
+      }
+    },
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20"
+        },
+        "since": {
+          ".validate": "newData.isNumber()"
+        },
+        "played": {
+          "$day": {
+            ".validate": "newData.isNumber() && $day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)"
+          }
+        },
+        "$other": {
+          ".validate": false
         }
       }
     }

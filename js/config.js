@@ -7,3 +7,6 @@ export const DEFAULT_LOCATION = {
   id: 'observatory-ct', name: 'Observatory', region: 'Cape Town, Western Cape',
   lat: -33.938, lon: 18.472,
 };
+
+// Shown in the privacy note so people can ask about their data. Leave empty to hide the line.
+export const CONTACT_EMAIL = '';

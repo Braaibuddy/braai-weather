@@ -5,6 +5,8 @@ import { VAPID_PUBLIC_KEY } from './config.js';
 import { renderShop } from './shop.js';
 import { renderPlay, cleanupPlay } from './play.js';
 import { startIntro } from './intro.js';
+import { online } from './backend.js';
+import { showGate, checkAccount, signedInHint, accountCardHTML, bindAccount, privacyHTML } from './account.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const view = $('#view');
@@ -274,7 +276,9 @@ async function renderAlerts(arg) {
     ? `<div class="note fire">On iPhone, notifications only work once Braaicast is on your home screen. Tap <b>Share</b> → <b>Add to Home Screen</b>, open it from there, then come back here.</div>` : '';
   const permLabel = { granted: 'On', denied: 'Blocked in browser settings', default: 'Off', unsupported: 'Not supported here' }[perm];
   return `
-    <h1 class="page-title">Alerts</h1>
+    <h1 class="page-title">Settings</h1>
+    ${online() ? accountCardHTML() : ''}
+    <h2 class="section-title">Alerts</h2>
     ${iosHint}
     <section class="card">
       <div class="row"><div><h3>Notifications</h3><p class="muted">Status: <b>${permLabel}</b>${owner && sub ? ' · push subscribed' : ''}</p></div>
@@ -307,7 +311,7 @@ async function renderAlerts(arg) {
         <li>Each day uses its best 3-hour window between 11:00 and an hour after sunset.</li>
       </ul>
     </section>
-    <p class="foot muted">Forecast by <a href="https://open-meteo.com/">Open-Meteo</a>.</p>`;
+    <p class="foot muted">Forecast by <a href="https://open-meteo.com/">Open-Meteo</a> · <a href="#/privacy">Privacy note</a></p>`;
 }
 
 function bindAlerts() {
@@ -336,6 +340,14 @@ function bindAlerts() {
   $('#thr').oninput = (e) => { $('#thrV').textContent = (+e.target.value).toFixed(1); save({ threshold: +e.target.value }); };
   document.querySelectorAll('[data-theme-set]').forEach((b) => b.onclick = () => { save({ theme: b.dataset.themeSet }); applyTheme(); route(); });
   void s;
+  bindAccount((why) => signedOut(why));
+}
+
+// Back to the sign-up screen (after signing out or deleting the account).
+function signedOut(why) {
+  location.hash = '#/week';
+  showGate({ onDone: () => route() });
+  if (why === 'deleted') { const s = $('#status'); s.textContent = 'Your account was deleted.'; s.className = 'status'; }
 }
 
 function b64ToBytes(b64) {
@@ -436,6 +448,7 @@ async function route() {
   else if (tab === 'shop') renderShop(view);
   else if (tab === 'play') renderPlay(view, [arg, arg2]);
   else if (tab === 'alerts') { view.innerHTML = await renderAlerts(arg); bindAlerts(); }
+  else if (tab === 'privacy') view.innerHTML = `<section class="card prose">${privacyHTML()}</section><a class="btn ghost wide" href="#/alerts">Back to Settings</a>`;
   else view.innerHTML = renderWeek();
   if (tab === 'day') { const w = $('.hr.win', view); w?.scrollIntoView({ inline: 'center', block: 'nearest' }); window.scrollTo(0, 0); }
 }
@@ -458,7 +471,16 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 applyTheme();
+// Everyone signs up first. A phone that's signed in opens straight away (works offline too)
+// and is checked in the background; anyone else sees the sign-up screen over the app.
+const mustSignUp = online() && !signedInHint();
 // Opening screen with today's rating: only when the app opens (or is refreshed) on the Week page.
-let intro = /^(#\/?(week\b.*)?)?$/.test(location.hash) ? startIntro() : null;
+let intro = !mustSignUp && /^(#\/?(week\b.*)?)?$/.test(location.hash) ? startIntro() : null;
+if (mustSignUp) showGate({ onDone: () => route() });
+else if (online()) {
+  checkAccount().then((r) => {
+    if (r && !r.ok) { intro?.close(); intro = null; showGate({ step: r.step, onDone: () => route() }); }
+  });
+}
 route();
 load();

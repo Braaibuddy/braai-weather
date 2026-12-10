@@ -120,7 +120,7 @@ If you don't want to deal with home screen installs or push codes, install the f
 The daily quiz works solo out of the box. The leaderboard and live rooms need a small online database. They use Google Firebase on the free Spark plan, which never sleeps or bills you.
 
 1. Go to https://console.firebase.google.com → **Create a project** (e.g. `braai-weather`). Google Analytics is not needed.
-2. **Build → Authentication → Get started → Sign-in method → Anonymous → Enable → Save.** Players get an invisible anonymous login; no accounts or emails.
+2. **Build → Authentication → Get started → Sign-in method:** enable **Google** and **Email/Password** (keep **Anonymous** on so players from before accounts can link their old scores). Everyone signs up before using the app; one account gets one daily quiz, on any device.
 3. **Build → Realtime Database → Create database** → pick a location (e.g. Belgium `europe-west1`) → **Start in locked mode**.
 4. In the database, open the **Rules** tab, replace everything with the contents of [`database.rules.json`](database.rules.json), and **Publish**.
 5. **Project settings (gear) → Your apps → Web (`</>`)** → nickname `braai` → **Register app**. Copy the `firebaseConfig = { ... }` object.
@@ -135,6 +135,13 @@ How it plays:
 
 Add or change questions in [`js/quiz-data.js`](js/quiz-data.js) (the first answer is always the right one; answers are shuffled when shown).
 
+### Accounts and privacy
+
+- The sign-up screen (Google, or email and password) covers the app until someone is signed in and has a name. A phone that's signed in opens straight away, even offline.
+- The **Me** tab has the account card: change your name, sign out, or delete your account. App stores require in-app account deletion. Deleting removes the profile and account and renames that player's past daily scores to "Former braaier".
+- The privacy note is at `#/privacy` and on the sign-up screen. Set `CONTACT_EMAIL` in `js/config.js` to show a contact address.
+- Email *link* sign-in isn't used: Firebase's free plan sends only 5 sign-in links a day.
+
 ## Files
 
 ```
@@ -147,6 +154,7 @@ js/shop.js              shopping list
 js/play.js              Braai Quiz: daily challenge, leaderboard, live rooms
 js/quiz-data.js         quiz questions
 js/backend.js           Firebase (loaded only when configured)
+js/account.js           sign-up screen, account card (change name, sign out, delete account), privacy note
 js/firebase-config.js   your Firebase web config
 database.rules.json     Firebase database security rules
 js/store.js             localStorage

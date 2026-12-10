@@ -1,42 +1,139 @@
-// Online layer for the quiz: anonymous sign-in, daily leaderboard, live rooms.
+// Online layer: accounts (Google or email), daily leaderboard, live rooms.
 // Firebase is loaded lazily from Google's CDN, only when configured and needed,
 // so the rest of the app stays fast and works offline.
 import { FIREBASE_CONFIG } from './firebase-config.js';
 
 const V = '13.5.0';
 const CDN = `https://www.gstatic.com/firebasejs/${V}`;
-let ready = null;
-let fb = null; // { db, uid, m: database module }
+let base = null;   // Firebase app, auth and database, loaded once
+let fb = null;     // { db, uid, m, now } for the signed-in account
 
 export const online = () => !!FIREBASE_CONFIG;
+export const FORMER = 'Former braaier';
 
-export function connect() {
+function load() {
   if (!FIREBASE_CONFIG) return Promise.reject(new Error('not-configured'));
-  if (ready) return ready;
-  ready = (async () => {
+  if (base) return base;
+  base = (async () => {
     const [{ initializeApp }, auth, m] = await Promise.all([
       import(`${CDN}/firebase-app.js`), import(`${CDN}/firebase-auth.js`), import(`${CDN}/firebase-database.js`),
     ]);
     const app = initializeApp(FIREBASE_CONFIG);
     const a = auth.getAuth(app);
-    const cred = a.currentUser ? { user: a.currentUser } : await auth.signInAnonymously(a);
+    await a.authStateReady();
     const db = m.getDatabase(app);
     let offset = 0;
     m.onValue(m.ref(db, '.info/serverTimeOffset'), (s) => { offset = s.val() || 0; });
-    fb = { db, uid: cred.user.uid, m, now: () => Date.now() + offset };
-    return fb;
+    return { a, auth, db, m, now: () => Date.now() + offset };
   })();
-  ready.catch(() => { ready = null; });
-  return ready;
+  base.catch(() => { base = null; });
+  return base;
+}
+
+const account = (a) => (a.currentUser && !a.currentUser.isAnonymous ? a.currentUser : null);
+
+// Everything online needs a real (non-anonymous) account.
+export async function connect() {
+  const { a, db, m, now } = await load();
+  const u = account(a);
+  if (!u) { fb = null; throw new Error('signed-out'); }
+  fb = { db, uid: u.uid, m, now };
+  return fb;
 }
 
 export const me = () => fb?.uid;
 export const serverNow = () => (fb ? fb.now() : Date.now());
 
+/* ---------- accounts ---------- */
+export async function currentAccount() { return account((await load()).a); }
+
+export async function profile() {
+  const { db, m } = await connect();
+  return (await m.get(m.ref(db, `users/${fb.uid}`))).val();
+}
+
+export async function saveName(name) {
+  const { db, uid, m } = await connect();
+  const ref = m.ref(db, `users/${uid}`);
+  const had = (await m.get(m.child(ref, 'since'))).exists();
+  await m.update(ref, { name: name.trim().slice(0, 20), ...(had ? {} : { since: m.serverTimestamp() }) });
+}
+
+// A player from before accounts (anonymous) keeps their uid, and so today's score, when they link.
+export async function signInGoogle() {
+  const { a, auth } = await load();
+  const p = new auth.GoogleAuthProvider();
+  p.setCustomParameters({ prompt: 'select_account' });
+  const cur = a.currentUser;
+  if (cur?.isAnonymous) {
+    try { await auth.linkWithPopup(cur, p); await cur.getIdToken(true); return; }
+    catch (e) {
+      const c = e.code === 'auth/credential-already-in-use' && auth.GoogleAuthProvider.credentialFromError(e);
+      if (!c) throw e;
+      await auth.signInWithCredential(a, c); return;
+    }
+  }
+  await auth.signInWithPopup(a, p);
+}
+
+export async function signUpEmail(email, pw) {
+  const { a, auth } = await load();
+  const cur = a.currentUser;
+  if (cur?.isAnonymous) {
+    await auth.linkWithCredential(cur, auth.EmailAuthProvider.credential(email, pw));
+    await cur.getIdToken(true);
+  } else await auth.createUserWithEmailAndPassword(a, email, pw);
+  auth.sendEmailVerification(a.currentUser).catch(() => {});
+}
+
+export async function signInEmail(email, pw) {
+  const { a, auth } = await load();
+  await auth.signInWithEmailAndPassword(a, email, pw);
+}
+
+export async function resetPassword(email) {
+  const { a, auth } = await load();
+  await auth.sendPasswordResetEmail(a, email);
+}
+
+export async function signOut() {
+  const { a, auth } = await load();
+  fb = null;
+  await auth.signOut(a);
+}
+
+export async function accountInfo() {
+  const u = await currentAccount();
+  if (!u) return null;
+  return { email: u.email, google: u.providerData.some((p) => p.providerId === 'google.com') };
+}
+
+// Confirm who it is, blank their name on past scores, remove their profile, then the account itself.
+export async function deleteAccount(password) {
+  const { a, auth } = await load();
+  const u = account(a);
+  if (!u) throw new Error('signed-out');
+  if (u.providerData.some((p) => p.providerId === 'google.com')) await auth.reauthenticateWithPopup(u, new auth.GoogleAuthProvider());
+  else await auth.reauthenticateWithCredential(u, auth.EmailAuthProvider.credential(u.email, password || ''));
+  const { db, uid, m } = await connect();
+  const played = Object.keys((await m.get(m.ref(db, `users/${uid}/played`))).val() || {});
+  const recent = Array.from({ length: 14 }, (_, i) => new Date(Date.now() - i * 864e5).toLocaleDateString('en-CA'));
+  const updates = {};
+  for (const day of new Set([...played, ...recent])) {
+    const s = await m.get(m.ref(db, `daily/${day}/${uid}`));
+    if (s.exists() && s.val().name !== FORMER) updates[`daily/${day}/${uid}`] = { ...s.val(), name: FORMER, at: m.serverTimestamp() };
+  }
+  updates[`users/${uid}`] = null;
+  await m.update(m.ref(db), updates);
+  await auth.deleteUser(u);
+  fb = null;
+}
+
 /* ---------- daily challenge ---------- */
 export async function submitDaily(day, name, score, correct) {
   const { db, uid, m } = await connect();
   await m.set(m.ref(db, `daily/${day}/${uid}`), { name, score, correct, at: m.serverTimestamp() });
+  await m.set(m.ref(db, `users/${uid}/played/${day}`), score).catch(() => {});
 }
 
 export async function myDaily(day) {

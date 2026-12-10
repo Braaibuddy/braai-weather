@@ -1,6 +1,7 @@
 // Braai Quiz: daily challenge with leaderboard, and live rooms with friends.
 import { QUESTIONS } from './quiz-data.js';
 import * as be from './backend.js';
+import { drawRoom } from './draw.js';
 
 const QTIME = 15000;           // ms per question
 const DAILY_N = 10;
@@ -121,6 +122,10 @@ function home(view) {
     <section class="card">
       <p class="muted">Playing as <b>${esc(getName() || 'you')}</b> · <a href="#/alerts">change name</a></p>
       <div class="row start">
+        <span class="muted">Game</span>
+        <div class="seg" role="radiogroup" id="gType"><button role="radio" aria-checked="true" data-g="quiz">🔥 Quiz</button><button role="radio" aria-checked="false" data-g="draw">✏️ Pictionary</button></div>
+      </div>
+      <div class="row start" id="qRow">
         <span class="muted">Questions</span>
         <div class="seg" role="radiogroup" id="qCount">${[5, 8, 10].map((n) => `<button role="radio" aria-checked="${n === 8}" data-n="${n}">${n}</button>`).join('')}</div>
       </div>
@@ -144,13 +149,19 @@ function home(view) {
   view.querySelectorAll('#qCount [data-n]').forEach((b) => b.onclick = () => {
     n = +b.dataset.n; view.querySelectorAll('#qCount [data-n]').forEach((x) => x.setAttribute('aria-checked', x === b));
   });
+  let game = 'quiz';
+  view.querySelectorAll('#gType [data-g]').forEach((b) => b.onclick = () => {
+    game = b.dataset.g; view.querySelectorAll('#gType [data-g]').forEach((x) => x.setAttribute('aria-checked', x === b));
+    view.querySelector('#qRow').style.display = game === 'draw' ? 'none' : '';
+    view.querySelector('#create').textContent = game === 'draw' ? 'Start Pictionary' : 'Start a game';
+  });
   const err = (m) => { view.querySelector('#pErr').textContent = m; };
   const needName = () => getName() || 'Braaier';
   view.querySelector('#create').onclick = async (e) => {
     const name = needName(); if (!name) return;
     e.target.disabled = true; e.target.textContent = 'Lighting the fire…';
-    try { const code = await be.createRoom(name, n); location.hash = `#/play/room/${code}`; }
-    catch (x) { err(x.message || 'Could not start a game.'); e.target.disabled = false; e.target.textContent = 'Start a game'; }
+    try { const code = await be.createRoom(name, game === 'draw' ? 15 : n, game); location.hash = `#/play/room/${code}`; }
+    catch (x) { err(x.message || 'Could not start a game.'); e.target.disabled = false; e.target.textContent = game === 'draw' ? 'Start Pictionary' : 'Start a game'; }
   };
   view.querySelector('#joinForm').onsubmit = async (e) => {
     e.preventDefault();
@@ -252,7 +263,7 @@ function roomView(view, code) {
   if (!be.online()) { view.innerHTML = '<p class="empty">Live games aren\'t switched on yet.</p>'; return; }
   view.innerHTML = '<p class="empty">Connecting…</p>';
   S.room = code;
-  let room = null, lastKey = '', advancing = '', sharedRound = -1;
+  let room = null, lastKey = '', advancing = '', sharedRound = -1, pict = false, stopQuiz = false;
 
   const myUid = () => be.me();
   const players = () => Object.entries(room?.players || {}).map(([uid, p]) => ({ uid, ...p }));
@@ -375,6 +386,13 @@ function roomView(view, code) {
     if (getName()) await be.joinRoom(code, getName()).catch(() => {});
     const unsub = await be.watchRoom(code, (r) => {
       if (!r || !r.meta) { view.innerHTML = '<p class="empty">This game has ended.</p><a class="btn wide" href="#/play">Back</a>'; return; }
+      // Braai Pictionary rooms are run by draw.js.
+      if (r.meta.game === 'draw') {
+        if (!pict) { pict = true; S.unsubs.forEach((u) => { try { u(); } catch {} }); S.unsubs = []; stopQuiz = true;
+          drawRoom(view, code, { esc, shuffle, track: (u) => S.unsubs.push(u), timer: (t) => S.timers.push(t), later }); }
+        return;
+      }
+      if (stopQuiz) return;
       room = r;
       const m = r.meta;
       // Only redraw when something visible changes (not on every heartbeat).
@@ -382,6 +400,7 @@ function roomView(view, code) {
       if (key !== lastKey) { lastKey = key; draw(); }
       hostTick();
     });
+    if (pict) { try { unsub(); } catch {} return; }
     S.unsubs.push(unsub);
     S.timers.push(setInterval(hostTick, 500));
   }).catch(() => { view.innerHTML = '<p class="empty">Could not connect. Check your connection.</p><a class="btn wide" href="#/play">Back</a>'; });

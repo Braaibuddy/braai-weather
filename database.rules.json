@@ -12,6 +12,18 @@
         }
       }
     },
+    "sketch": {
+      "$code": {
+        ".read": "auth != null && auth.token.email != null",
+        "$turn": {
+          ".write": "auth != null && auth.token.email != null && !newData.exists() && root.child('rooms').child($code).child('meta').child('host').val() === auth.uid",
+          "$id": {
+            ".write": "auth != null && auth.token.email != null && root.child('rooms').child($code).child('meta').child('drawer').val() === auth.uid && !data.exists()",
+            ".validate": "newData.child('clear').val() === true || (newData.child('p').isString() && newData.child('p').val().length <= 4000 && newData.child('c').isNumber() && newData.child('w').isNumber())"
+          }
+        }
+      }
+    },
     "rooms": {
       "$code": {
         ".read": "auth != null && auth.token.email != null",

@@ -283,13 +283,13 @@ export async function watchLeaderboard(day, cb, limit = 25) {
 /* ---------- live rooms ---------- */
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I or O, easy to read out loud
 
-export async function createRoom(name, count) {
+export async function createRoom(name, count, game = 'quiz') {
   const { db, uid, m } = await connect();
   for (let i = 0; i < 6; i++) {
     const code = Array.from({ length: 4 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
     const metaRef = m.ref(db, `rooms/${code}/meta`);
     if ((await m.get(metaRef)).exists()) continue;
-    await m.set(metaRef, { host: uid, status: 'lobby', q: -1, qAt: 0, n: count, seed: `${code}-${Date.now()}`, createdAt: m.serverTimestamp() });
+    await m.set(metaRef, { host: uid, game, status: 'lobby', q: -1, qAt: 0, n: count, seed: `${code}-${Date.now()}`, createdAt: m.serverTimestamp() });
     await joinRoom(code, name);
     return code;
   }
@@ -314,6 +314,22 @@ export async function joinRoom(code, name) {
   return meta.val();
 }
 const presence = new Map(); // room code -> stop watching the connection
+
+// Braai Pictionary: the drawer's strokes live outside the room (sketch/{code}/{turn}) so the room listener stays light.
+export async function addStroke(code, turn, stroke) {
+  const { db, m } = await connect();
+  await m.set(m.push(m.ref(db, `sketch/${code}/${turn}`)), stroke);
+}
+// Calls cb(stroke) for every stroke of a turn, old and new. Returns unsubscribe.
+export async function watchStrokes(code, turn, cb) {
+  const { db, m } = await connect();
+  return m.onChildAdded(m.ref(db, `sketch/${code}/${turn}`), (s) => cb(s.val()));
+}
+// Host only: throw away a finished turn's drawing.
+export async function clearSketch(code, turn) {
+  const { db, m } = await connect();
+  await m.remove(m.ref(db, `sketch/${code}/${turn}`));
+}
 
 // Share which questions this phone has already had, so the host can pick fresh ones (compact base-36 list).
 export async function shareSeen(code, seen) {

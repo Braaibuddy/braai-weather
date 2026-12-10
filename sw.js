@@ -1,5 +1,5 @@
 // Braai Weather service worker: offline app shell, cached forecasts, push notifications.
-const VERSION = 'v3';
+const VERSION = 'v4';
 const SHELL = `braai-shell-${VERSION}`;
 const RUNTIME = 'braai-runtime';
 const ASSETS = [

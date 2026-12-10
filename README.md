@@ -8,7 +8,7 @@ Plain HTML/CSS/JS, no build step, no API keys. Forecast from [Open-Meteo](https:
 - **Week view**: 7 days with score /10, best 3-hour window, max gust, sky, rain chance, temperature and sunset. The top 1–2 days are highlighted.
 - **Day view**: hour-by-hour strip with a wind/gust chart, a sky tile (blue vs cloud), sun brightness, wind direction, rain, temperature and hourly score. Best window and golden hour (the last hour before sunset) are marked.
 - **Locations**: search any town or suburb, use GPS, save several and switch. Default: Observatory, Cape Town.
-- **Shopping list**: braai baskets (Classic, Chicken, Wors & rolls, Fire kit), quick-add items, your own items, tick off. Links to Checkers, Pick n Pay, Woolworths and SPAR specials, and Grocify.
+- **Shopping list**: braai baskets (Classic, Chicken, Wors & rolls, Fire kit), quick-add items, your own items, tick off. (Store specials links are built in but hidden for now: `SHOW_SPECIALS` in `js/shop.js`.)
 - **Braai Quiz** (Play tab): a daily 10-question challenge with a leaderboard, and live rooms where friends join with a 4-letter code and play the same questions at the same time.
 - **Notifications**: today's score each morning plus a heads-up 1–2 days before a great braai day.
 - **Offline**: the app and the last forecast for each place are cached.

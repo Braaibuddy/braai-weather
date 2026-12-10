@@ -18,6 +18,12 @@ const STORES = [
   { name: 'Grocify', url: 'https://grocifyapp.co.za', c: '#ff7a2f', sub: 'Compare prices' },
 ];
 
+// Store specials links: hidden for now. Set to true to bring the section back.
+const SHOW_SPECIALS = false;
+const specials = () => `
+    <h2 class="section-title">This week's specials</h2>
+    <div class="stores">${STORES.map((s) => `<a class="store" href="${s.url}" target="_blank" rel="noopener" style="--c:${s.c}"><b>${s.name}</b><small>${s.sub || 'Specials'} ↗</small></a>`).join('')}</div>`;
+
 const norm = (s) => s.trim().toLowerCase();
 
 function addItems(names) {
@@ -44,8 +50,7 @@ export function renderShop(view) {
       ${done.length ? `<h3 class="label">In the basket (${done.length})</h3><ul class="list">${done.map(item).join('')}</ul>` : ''}
       <div class="row end"><button class="btn" id="clearDone" ${done.length ? '' : 'disabled'}>Clear ticked</button><button class="btn ghost" id="clearAll">Clear all</button></div>`
       : '<p class="empty">Pick a braai basket above to start your list.</p>'}
-    <h2 class="section-title">This week's specials</h2>
-    <div class="stores">${STORES.map((s) => `<a class="store" href="${s.url}" target="_blank" rel="noopener" style="--c:${s.c}"><b>${s.name}</b><small>${s.sub || 'Specials'} ↗</small></a>`).join('')}</div>`;
+    ${SHOW_SPECIALS ? specials() : ''}`;
 
   const rerender = () => renderShop(view);
   const mutate = (fn) => { store.setShopping(fn(store.shopping())); rerender(); };

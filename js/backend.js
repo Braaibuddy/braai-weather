@@ -159,6 +159,17 @@ export async function deleteAccount(password) {
   }
   updates[`users/${uid}`] = null;
   updates[`push/${uid}`] = null;
+  // Their braai tips (with the ratings and comments on them), and their comments and ratings elsewhere.
+  try {
+    const [t, r, c] = await Promise.all([m.get(m.query(m.ref(db, 'tips'), m.orderByChild('uid'), m.equalTo(uid))), m.get(m.ref(db, 'tipRatings')), m.get(m.ref(db, 'tipComments'))]);
+    const mine = new Set(Object.keys(t.val() || {}));
+    for (const id of mine) { updates[`tips/${id}`] = null; updates[`tipRatings/${id}`] = null; updates[`tipComments/${id}`] = null; }
+    for (const [id, rs] of Object.entries(r.val() || {})) if (!mine.has(id) && rs?.[uid] != null) updates[`tipRatings/${id}/${uid}`] = null;
+    for (const [id, cs] of Object.entries(c.val() || {})) {
+      if (mine.has(id)) continue;
+      for (const [cid, cm] of Object.entries(cs || {})) if (cm?.uid === uid) updates[`tipComments/${id}/${cid}`] = null;
+    }
+  } catch {}
   await m.update(m.ref(db), updates);
   await auth.deleteUser(u);
   fb = null;
@@ -173,6 +184,75 @@ export async function savePush(id, data) {
 export async function removePush(id) {
   const { db, uid, m } = await connect();
   await m.remove(m.ref(db, `push/${uid}/${id}`));
+}
+
+/* ---------- braai tips & recipes ---------- */
+// tips/{id}: a post. tipRatings/{id}/{uid}: 1-5 stars. tipComments/{id}/{cid}: comments.
+// tipReports/{id or id~cid}/{uid}: reports, only the owner reads them. topBraaier/latest: written weekly by GitHub.
+async function myName() {
+  const { db, uid, m } = await connect();
+  return String((await m.get(m.ref(db, `users/${uid}/name`))).val() || 'Braaier').slice(0, 20);
+}
+
+// Everything the Tips page shows, in one go (the newest 200 posts).
+export async function tipsData() {
+  const { db, m } = await connect();
+  const [t, r, c, top] = await Promise.all([
+    m.get(m.query(m.ref(db, 'tips'), m.orderByChild('at'), m.limitToLast(200))),
+    m.get(m.ref(db, 'tipRatings')), m.get(m.ref(db, 'tipComments')), m.get(m.ref(db, 'topBraaier/latest')),
+  ]);
+  return { tips: t.val() || {}, ratings: r.val() || {}, comments: c.val() || {}, top: top.val() };
+}
+
+export async function addTip(kind, title, body) {
+  const { db, uid, m } = await connect();
+  const ref = m.push(m.ref(db, 'tips'));
+  await m.set(ref, { uid, name: await myName(), kind, title, body, at: m.serverTimestamp() });
+  return ref.key;
+}
+
+// The author or the owner. Takes its ratings and comments with it (and, for the owner, its reports).
+export async function deleteTip(id, owner = false) {
+  const { db, m } = await connect();
+  const u = { [`tips/${id}`]: null, [`tipRatings/${id}`]: null, [`tipComments/${id}`]: null };
+  if (owner) u[`tipReports/${id}`] = null;
+  await m.update(m.ref(db), u);
+}
+
+export async function addComment(id, text) {
+  const { db, uid, m } = await connect();
+  await m.set(m.push(m.ref(db, `tipComments/${id}`)), { uid, name: await myName(), text, at: m.serverTimestamp() });
+}
+
+export async function deleteComment(id, cid, owner = false) {
+  const { db, m } = await connect();
+  const u = { [`tipComments/${id}/${cid}`]: null };
+  if (owner) u[`tipReports/${id}~${cid}`] = null;
+  await m.update(m.ref(db), u);
+}
+
+// stars 1-5, or null to take your rating back.
+export async function rateTip(id, stars) {
+  const { db, uid, m } = await connect();
+  await m.set(m.ref(db, `tipRatings/${id}/${uid}`), stars);
+}
+
+// item: a post id, or "postId~commentId".
+export async function reportItem(item) {
+  const { db, uid, m } = await connect();
+  const ref = m.ref(db, `tipReports/${item}/${uid}`);
+  if ((await m.get(ref).catch(() => null))?.exists()) return;
+  await m.set(ref, { at: m.serverTimestamp() });
+}
+
+// Owner only.
+export async function tipReports() {
+  const { db, m } = await connect();
+  return (await m.get(m.ref(db, 'tipReports'))).val() || {};
+}
+export async function dismissReport(item) {
+  const { db, m } = await connect();
+  await m.remove(m.ref(db, `tipReports/${item}`));
 }
 
 /* ---------- daily challenge ---------- */

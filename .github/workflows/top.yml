@@ -1,0 +1,28 @@
+name: Top Braaier of the week
+
+on:
+  schedule:
+    - cron: '0 7 * * 1'   # Mondays 07:00 UTC = 09:00 SAST: last week's winner, saved and announced
+  workflow_dispatch:      # "Run workflow" button
+    inputs:
+      mode:
+        description: 'Type preview to see this week so far (nothing saved or sent). Leave empty to pick and announce last week''s winner.'
+        required: false
+
+jobs:
+  top:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm run top
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+          APP_URL: ${{ vars.APP_URL }}
+          TOP_MODE: ${{ inputs.mode }}

@@ -4,7 +4,8 @@
   "type": "module",
   "description": "Braaicast PWA + daily push notification sender",
   "scripts": {
-    "notify": "node scripts/notify.mjs"
+    "notify": "node scripts/notify.mjs",
+    "top": "node scripts/top.mjs"
   },
   "dependencies": {
     "web-push": "^3.6.7",

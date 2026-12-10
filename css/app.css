@@ -245,7 +245,7 @@ textarea { width: 100%; background: var(--bg2); color: var(--muted); border: 1px
 .tabs { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 4px; padding: 6px;
   border-radius: 24px; background: color-mix(in srgb, var(--bg2) 82%, transparent); border: 1px solid var(--line); backdrop-filter: blur(18px) saturate(1.4);
   -webkit-backdrop-filter: blur(18px) saturate(1.4); box-shadow: var(--shadow); z-index: 10; }
-.tabs a { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 64px; padding: 7px 0; border-radius: 18px; text-decoration: none; font-size: 11px; font-weight: 600; color: var(--muted); }
+.tabs a { display: flex; flex-direction: column; align-items: center; gap: 2px; width: min(64px, calc((100vw - 54px) / 6)); padding: 7px 0; border-radius: 18px; text-decoration: none; font-size: 11px; font-weight: 600; color: var(--muted); }
 .tabs a svg { font-size: 22px; }
 .tabs a.on { color: var(--cream); background: var(--ember); box-shadow: none; }
 
@@ -422,3 +422,45 @@ html.gate-open body > :not(.gate) { visibility: hidden; }
 .ios-share { width: 20px; height: 20px; vertical-align: -4px; color: #0a84ff; margin-left: 2px; }
 .install-later { display: block; margin: 10px auto 0; font-size: 14px; }
 .install-steps .nw { white-space: nowrap; }
+
+/* ---------- braai tips ---------- */
+.small { font-size: 12.5px; }
+.back { display: inline-block; margin: 2px 2px 10px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px; }
+.top-braaier { display: flex; gap: 14px; align-items: center; text-decoration: none; background: var(--ember); color: var(--cream); border: 0; }
+.top-braaier .muted, .top-braaier .eyebrow { color: var(--cream); opacity: .85; }
+.top-braaier h3 { font-size: 24px; margin: 0; }
+.top-braaier .trophy { font-size: 40px; line-height: 1; }
+.top-braaier p { margin: 0; }
+.filters { margin: 16px 0 10px; }
+.filters .seg { margin: 0; }
+.filters .seg button { padding: 7px 12px; }
+.tips { display: grid; gap: 10px; }
+.tip-card { display: block; text-decoration: none; margin: 0; }
+.tip-card h3 { margin: 6px 0 2px; }
+.tip-card .snip { color: var(--muted); margin: 2px 0 8px; overflow-wrap: anywhere; }
+.tip-card .meta { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
+.kind { display: inline-block; font: 700 11px var(--body); padding: 3px 9px; border-radius: 999px; background: var(--surface-2); letter-spacing: .02em; }
+.kind.recipe { background: rgba(239, 62, 35, .16); color: var(--flame); }
+.stars { position: relative; display: inline-block; color: color-mix(in srgb, var(--text) 22%, transparent); letter-spacing: 1px; font-size: 13px; }
+.stars::before { content: '★★★★★'; position: absolute; inset: 0; width: var(--v); overflow: hidden; color: #f5a524; }
+.post h1 { font-size: 30px; line-height: 1.1; margin: 8px 0 2px; overflow-wrap: anywhere; }
+.post-body { white-space: pre-wrap; overflow-wrap: anywhere; margin: 14px 0; font-size: 15.5px; }
+.rate { border-top: 1px solid var(--line); padding-top: 12px; }
+.rate-me { display: flex; gap: 4px; margin-top: 8px; }
+.rate-me button { background: none; border: 0; font-size: 34px; line-height: 1; padding: 2px; color: color-mix(in srgb, var(--text) 28%, transparent); cursor: pointer; }
+.rate-me button.on { color: #f5a524; }
+.rate p { margin: 4px 0 0; }
+.post-actions { margin: 12px 0 0; gap: 8px; }
+.comments { display: grid; gap: 8px; }
+.comment { padding: 10px 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.comment p { margin: 0; }
+.comment .ctext { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 2px; }
+.c-actions { display: flex; gap: 14px; margin-top: 4px; font-size: 12.5px; }
+.c-actions .link { color: var(--muted); }
+.tip-form .seg { margin: 0 0 14px; }
+.tip-form textarea { font: 16px/1.45 var(--body); color: var(--text); background: var(--surface); border-radius: 14px; padding: 12px 14px; resize: vertical; margin: 0; }
+.tip-form textarea:focus { border-color: var(--ember); outline: none; }
+.reports { border-color: rgba(239, 62, 35, .5); margin-top: 12px; }
+.report { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+.report p { margin: 0 0 8px; }
+.report .row.start { margin: 0; gap: 8px; }

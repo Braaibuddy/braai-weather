@@ -3,6 +3,7 @@ import { fetchForecast, searchPlaces, reverseName } from './api.js';
 import { store } from './store.js';
 import { renderShop } from './shop.js';
 import { renderPlay, cleanupPlay } from './play.js';
+import { renderTips } from './tips.js';
 import { startIntro } from './intro.js';
 import { online } from './backend.js';
 import { installCardHTML, bindInstall, onInstallChange } from './install.js';
@@ -453,6 +454,7 @@ async function route() {
   if (tab === 'day') view.innerHTML = renderDay(arg || todayStr());
   else if (tab === 'shop') renderShop(view);
   else if (tab === 'play') renderPlay(view, [arg, arg2]);
+  else if (tab === 'tips') renderTips(view, [arg]);
   else if (tab === 'alerts') { view.innerHTML = await renderAlerts(arg); bindAlerts(); bindInstall(); }
   else if (tab === 'players') renderPlayers(view);
   else if (tab === 'privacy') view.innerHTML = `<section class="card prose">${privacyHTML()}</section><a class="btn ghost wide" href="#/alerts">Back to Settings</a>`;

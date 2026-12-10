@@ -112,6 +112,92 @@
         },
         ".write": "auth != null && auth.uid === $uid && !newData.exists()"
       }
+    },
+    "tips": {
+      ".read": "auth != null && auth.token.email != null",
+      ".indexOn": [
+        "at",
+        "uid"
+      ],
+      "$post": {
+        ".write": "auth != null && auth.token.email != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && !newData.exists() && (data.child('uid').val() === auth.uid || auth.uid === 'D5DasYTVw0VJUXq0SJI4W2mk9Rk1')))",
+        ".validate": "$post.matches(/^[-A-Za-z0-9_]{20}$/) && newData.hasChildren(['uid', 'name', 'kind', 'title', 'body', 'at'])",
+        "uid": {
+          ".validate": "newData.isString()"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20"
+        },
+        "kind": {
+          ".validate": "newData.val() === 'tip' || newData.val() === 'recipe'"
+        },
+        "title": {
+          ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 80"
+        },
+        "body": {
+          ".validate": "newData.isString() && newData.val().length >= 10 && newData.val().length <= 3000"
+        },
+        "at": {
+          ".validate": "newData.val() === now"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "tipComments": {
+      ".read": "auth != null && auth.token.email != null",
+      "$post": {
+        ".write": "auth != null && !newData.exists() && (root.child('tips/' + $post + '/uid').val() === auth.uid || auth.uid === 'D5DasYTVw0VJUXq0SJI4W2mk9Rk1')",
+        "$c": {
+          ".write": "auth != null && auth.token.email != null && ((!data.exists() && newData.child('uid').val() === auth.uid && root.child('tips/' + $post).exists()) || (data.exists() && !newData.exists() && (data.child('uid').val() === auth.uid || auth.uid === 'D5DasYTVw0VJUXq0SJI4W2mk9Rk1')))",
+          ".validate": "$c.matches(/^[-A-Za-z0-9_]{20}$/) && newData.hasChildren(['uid', 'name', 'text', 'at'])",
+          "uid": {
+            ".validate": "newData.isString()"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20"
+          },
+          "text": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 500"
+          },
+          "at": {
+            ".validate": "newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "tipRatings": {
+      ".read": "auth != null && auth.token.email != null",
+      "$post": {
+        ".write": "auth != null && !newData.exists() && (root.child('tips/' + $post + '/uid').val() === auth.uid || auth.uid === 'D5DasYTVw0VJUXq0SJI4W2mk9Rk1')",
+        "$uid": {
+          ".write": "auth != null && auth.token.email != null && auth.uid === $uid && (!newData.exists() || (root.child('tips/' + $post).exists() && root.child('tips/' + $post + '/uid').val() !== auth.uid))",
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 5"
+        }
+      }
+    },
+    "tipReports": {
+      ".read": "auth != null && auth.uid === 'D5DasYTVw0VJUXq0SJI4W2mk9Rk1'",
+      ".write": "auth != null && auth.uid === 'D5DasYTVw0VJUXq0SJI4W2mk9Rk1'",
+      "$item": {
+        "$uid": {
+          ".write": "auth != null && auth.token.email != null && auth.uid === $uid && !data.exists()",
+          ".validate": "$item.matches(/^[-A-Za-z0-9_]{20}(~[-A-Za-z0-9_]{20})?$/) && newData.hasChildren(['at'])",
+          "at": {
+            ".validate": "newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "topBraaier": {
+      ".read": "auth != null && auth.token.email != null"
     }
   }
 }

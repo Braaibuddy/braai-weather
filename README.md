@@ -91,6 +91,8 @@ Two kinds of notification are built in:
 
 3. **Fun braai messages (same setup)**: a second job ([`.github/workflows/fun.yml`](.github/workflows/fun.yml)) runs every half hour from 10:07 to 17:37 SAST. Each phone gets three of those half hours a day, picked at random (at least an hour apart, different every day), with a cheerful message worded for that day's weather: hype on great days, wind tips on windy days, "plan the next braai" on rainy or poor days. The messages live in [`scripts/fun.mjs`](scripts/fun.mjs). Players switch them off with "Fun braai messages" on the Me tab. To try it: **Actions → Fun braai messages → Run workflow**, type `test`, and every phone gets one message now.
 
+4. **Top Braaier of the week (same setup)**: [`.github/workflows/top.yml`](.github/workflows/top.yml) runs every Monday at 09:00 SAST. It adds up the stars other players gave each player's braai tips posted the week before (Monday to Sunday; at least 3 ratings to win), saves the winner in Firebase (shown at the top of the Tips tab) and announces it by push. To peek at this week so far: **Actions → Top Braaier of the week → Run workflow**, type `preview` (nothing is saved or sent).
+
 ### Set up the daily push
 
 1. On GitHub, open the repo's **Settings → Secrets and variables → Actions** and add these **secrets**:
@@ -156,6 +158,8 @@ js/backend.js           Firebase (loaded only when configured)
 js/account.js           sign-up screen, account card (change name, sign out, delete account), privacy note
 js/push.js              saves this phone's alerts (push address, place, morning/fun settings) in Firebase
 scripts/fun.mjs         fun braai messages: the wording, and each phone's three random times a day
+js/tips.js              Tips tab: braai tips and recipes, star ratings, comments, reports (owner sees and removes them)
+js/top.js               Top Braaier scoring, shared by the Tips tab and scripts/top.mjs (the weekly job)
 js/install.js           "Put Braaicast on your home screen" card (iPhone steps, Android install button)
 js/firebase-config.js   your Firebase web config
 database.rules.json     Firebase database security rules

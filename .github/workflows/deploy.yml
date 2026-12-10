@@ -2,8 +2,8 @@ name: Deploy to website
 
 # Uploads the app to your own hosting over FTP (with TLS) whenever app files change.
 # Secrets needed: FTP_SERVER, FTP_USERNAME, FTP_PASSWORD
-# Optional variable: FTP_DIR (folder on the server, default "/": use a dedicated FTP account
-# whose home folder is public_html/braai). Optional variable FTP_VERIFY_CERT=no if your host's
+# (braaicast.co.za: server cp75.domains.co.za, FTP account deploy@braaicast.co.za whose home folder is public_html)
+# Optional variable: FTP_DIR (folder on the server, default "/"). Optional variable FTP_VERIFY_CERT=no if your host's
 # certificate doesn't match the server name (see README).
 
 on:

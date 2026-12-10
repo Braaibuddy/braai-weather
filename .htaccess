@@ -13,7 +13,4 @@ AddType text/javascript .js
   <FilesMatch "\.(js|css|html|webmanifest)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
-  <FilesMatch "^sw\.js$">
-    Header set Service-Worker-Allowed "/braai/"
-  </FilesMatch>
 </IfModule>

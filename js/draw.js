@@ -1,6 +1,6 @@
-// Braai Pictionary: one player draws a braai word with their finger, everyone else picks it from four options.
+// Braai Pictionary: one player draws a braai word with their finger, everyone else types what they think it is.
 // Runs in a live room (rooms/{code}, meta.game = 'draw'); strokes stream through sketch/{code}/{turn}.
-import { WORDS } from './draw-words.js';
+import { WORDS, ALIASES } from './draw-words.js';
 import * as be from './backend.js';
 
 const TURN_MS = 60000;      // drawing time per turn
@@ -15,6 +15,31 @@ const SIZES = [8, 18, 40];  // line widths, in thousandths of the canvas width
 const BG = '#fffaf1';
 
 const guessPoints = (msLeft) => 40 + Math.round(50 * Math.min(1, Math.max(0, msLeft / TURN_MS)));
+
+// Guess checking: ignore case, spaces, punctuation and accents; a word or two typed slightly wrong still counts.
+const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+const typos = (a, b) => {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+};
+export function isRight(guess, word) {
+  const g = norm(guess);
+  if (g.length < 2) return false;
+  return [word, ...(ALIASES[word] || [])].some((w) => {
+    const n = norm(w);
+    if (g === n || g === `${n}s` || `${g}s` === n) return true;
+    const allowed = n.length >= 9 ? 2 : n.length >= 5 ? 1 : 0;
+    return allowed > 0 && typos(g, n) <= allowed;
+  });
+}
+// "_ _ _ _   _ _ _" hint: one blank per letter, wider gap between words.
+const blanks = (word) => word.split(' ').map((w) => w.replace(/[A-Za-z]/g, '_ ').trim()).join('&nbsp;&nbsp;&nbsp;');
 
 export function drawRoom(view, code, { esc, shuffle, track, timer, later }) {
   let room = null, lastKey = '', layoutKey = '', advancing = '', stopStrokes = null;
@@ -37,13 +62,8 @@ export function drawRoom(view, code, { esc, shuffle, track, timer, later }) {
   // Players still in the game: online, or already guessed this turn.
   const guessers = () => players().filter((p) => p.uid !== drawer() && (p.online !== false || answers()[p.uid]));
 
-  // The word and the four options for a turn are worked out the same way on every phone.
+  // The word for a turn is worked out the same way on every phone.
   const wordIdx = () => { const order = shuffle(WORDS.map((_, i) => i), meta().seed); return order[(meta().t || 0) % order.length]; };
-  const options = () => {
-    const w = wordIdx();
-    const others = shuffle(WORDS.map((_, i) => i).filter((i) => i !== w), `${meta().seed}-x-${meta().t}`).slice(0, 3);
-    return shuffle([w, ...others], `${meta().seed}-o-${meta().t}`);
-  };
 
   const shareUrl = () => `${location.origin}${location.pathname}#/play/join/${code}`;
   const share = async () => {
@@ -128,14 +148,14 @@ export function drawRoom(view, code, { esc, shuffle, track, timer, later }) {
     const drawerGone = players().find((p) => p.uid === drawer())?.online === false && be.serverNow() > (meta().qAt || 0) + GONE_GRACE;
     if (!allIn && !drawerGone && be.serverNow() < deadline + 400) return;
     advancing = key;
-    const right = options().indexOf(wordIdx());
-    const correct = players().filter((p) => p.uid !== drawer() && a[p.uid]?.i === right).sort((x, y) => a[x.uid].at - a[y.uid].at);
+    // A guesser's phone only saves an answer once they type the right word.
+    const correct = players().filter((p) => p.uid !== drawer() && a[p.uid]).sort((x, y) => a[x.uid].at - a[y.uid].at);
     const fastest = correct.length > 1 ? correct[0].uid : null;
     const totals = {}, last = {};
     for (const p of players()) {
       let pts = 0;
       if (p.uid === drawer()) pts = DRAWER_PER * Math.min(correct.length, DRAWER_MAX);
-      else if (a[p.uid]?.i === right) pts = guessPoints(deadline - a[p.uid].at) + (p.uid === fastest ? FASTEST : 0);
+      else if (a[p.uid]) pts = guessPoints(deadline - a[p.uid].at) + (p.uid === fastest ? FASTEST : 0);
       totals[p.uid] = (p.score || 0) + pts; if (pts) last[p.uid] = pts;
     }
     be.setScores(code, totals).then(() => be.setStage(code, { status: 'reveal', last, fastest }));
@@ -162,7 +182,7 @@ export function drawRoom(view, code, { esc, shuffle, track, timer, later }) {
         <p class="eyebrow">✏️ Braai Pictionary · room code</p><div class="code">${code}</div>
         <button class="btn btn-fire" id="share">Invite friends</button>
         <p class="muted center">Friends open Braaicast → Play → enter <b>${code}</b>, or tap your invite link.</p>
-        <p class="muted center small">Everyone draws ${EACH} braai words, taking turns, 60 seconds each. The rest pick the word from 4 options: quicker right guesses score more, and the drawer scores for every right guess.</p>
+        <p class="muted center small">Everyone draws ${EACH} braai words, taking turns, 60 seconds each. The rest type what they think it is (as many tries as you like): quicker right guesses score more, and the drawer scores for every right guess.</p>
       </section>
       <h2 class="section-title">At the fire (${online.length})</h2>
       ${scoreboard()}
@@ -185,7 +205,7 @@ export function drawRoom(view, code, { esc, shuffle, track, timer, later }) {
         <div class="p-word" id="pWord"></div>
         <div class="p-canvas"><canvas id="pCanvas" aria-label="Drawing"></canvas></div>
         <div id="pTools"></div>
-        <div class="answers two" id="pOpts"></div>
+        <div id="pOpts"></div>
         <div class="qfoot" id="pFoot"></div>
       </section>`;
     canvas = view.querySelector('#pCanvas'); cx = null; strokes = [];
@@ -206,32 +226,41 @@ export function drawRoom(view, code, { esc, shuffle, track, timer, later }) {
 
   const turnUpdate = () => {
     const m = meta(), reveal = m.status === 'reveal', a = answers(), mine = a[me()];
-    const opts = options(), right = opts.indexOf(wordIdx());
     const myScore = players().find((p) => p.uid === me())?.score || 0;
     view.querySelector('#pScore').textContent = `${myScore} pts`;
     const left = Math.max(0, (m.qAt || be.serverNow()) + TURN_MS - be.serverNow());
     view.querySelector('#pTimer').innerHTML = reveal ? '' : `<i style="animation-duration:${TURN_MS}ms;animation-delay:-${TURN_MS - left}ms"></i>`;
     view.querySelector('#pTimer').classList.toggle('stop', reveal);
-    view.querySelector('#pWord').innerHTML = reveal ? `It was <b>${esc(WORDS[wordIdx()])}</b>`
-      : iDraw() ? `Draw: <b>${esc(WORDS[wordIdx()])}</b>` : 'What are they drawing?';
+    const word = WORDS[wordIdx()];
+    view.querySelector('#pWord').innerHTML = reveal ? `It was <b>${esc(word)}</b>`
+      : iDraw() ? `Draw: <b>${esc(word)}</b>` : mine ? `✅ <b>${esc(word)}</b>` : `<span class="p-blanks">${blanks(word)}</span>`;
     if (reveal) { const t = view.querySelector('#pTools'); if (t) t.innerHTML = ''; if (canvas) canvas.onpointerdown = null; }
     const el = view.querySelector('#pOpts');
-    if (!iDraw() || reveal) {
-      const cls = (i) => reveal ? (i === right ? 'right' : mine && i === mine.i ? 'wrong' : 'dim') : (mine && i === mine.i ? 'picked' : '');
-      el.innerHTML = opts.map((w, i) => `<button class="ans ${cls(i)}" data-ans="${i}" ${mine || reveal || iDraw() ? 'disabled' : ''}><span>${esc(WORDS[w])}</span></button>`).join('');
-      el.querySelectorAll('[data-ans]').forEach((b) => b.onclick = () => {
-        el.querySelectorAll('[data-ans]').forEach((x) => { x.disabled = true; });
-        b.classList.add('picked');
-        be.answer(code, ansKey(), +b.dataset.ans).catch(() => {});
-      });
-    } else el.innerHTML = '';
+    // The typing box is built once per turn so it keeps what you've typed (and the keyboard) while the game updates.
+    if (iDraw() || reveal || mine) el.innerHTML = '';
+    else if (!el.querySelector('form')) {
+      el.innerHTML = `<form class="p-guess" autocomplete="off"><input id="pIn" placeholder="Type your guess…" maxlength="40" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="btn btn-fire">Guess</button></form><p class="p-try" id="pTry"></p>`;
+      const form = el.querySelector('form'), input = el.querySelector('#pIn'), tryEl = el.querySelector('#pTry');
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        const g = input.value.trim(); if (!g) return;
+        if (isRight(g, word)) {
+          form.querySelectorAll('input,button').forEach((x) => { x.disabled = true; });
+          tryEl.innerHTML = '<span class="good">✅ Got it!</span>';
+          be.answer(code, ansKey(), 1).catch(() => {});
+        } else {
+          tryEl.innerHTML = `<span class="bad">❌ Not “${esc(g)}”, try again</span>`;
+          input.value = ''; input.focus();
+        }
+      };
+    }
     const g = guessers(), inCount = g.filter((p) => a[p.uid]).length;
     let foot;
     if (reveal) {
       const got = m.last?.[me()];
       foot = (iDraw() ? (got ? `<span class="good">+${got} · ${got / DRAWER_PER} got your drawing!</span>` : '<span class="bad">Nobody got it this time</span>')
-        : got ? `<span class="good">+${got} · ${m.fastest === me() ? `⚡ Fastest! +${FASTEST} bonus` : 'Lekker!'}</span>` : `<span class="bad">${mine ? 'Not quite' : 'Time\'s up'}</span>`) + scoreboard(m.last || {});
-    } else foot = `<span class="muted">${inCount}/${g.length} guessed</span>`;
+        : got ? `<span class="good">+${got} · ${m.fastest === me() ? `⚡ Fastest! +${FASTEST} bonus` : 'Lekker!'}</span>` : `<span class="bad">Time's up</span>`) + scoreboard(m.last || {});
+    } else foot = `<span class="muted">${inCount}/${g.length} got it</span>`;
     view.querySelector('#pFoot').innerHTML = foot;
   };
 

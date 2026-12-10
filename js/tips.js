@@ -120,7 +120,7 @@ function renderNew(view) {
         <button type="button" role="radio" data-k="tip" aria-checked="${draft.kind === 'tip'}">💡 Tip or trick</button>
         <button type="button" role="radio" data-k="recipe" aria-checked="${draft.kind === 'recipe'}">🍖 Recipe</button>
       </div>
-      <label class="field">Title<input id="tTitle" maxlength="80" required placeholder="${draft.kind === 'recipe' ? 'Ouma se sosaties' : 'Show us what you got!'}" value="${esc(draft.title)}"></label>
+      <label class="field">Title<input id="tTitle" maxlength="80" required placeholder="${draft.kind === 'recipe' ? 'Your best kept secret' : 'Show us what you got!'}" value="${esc(draft.title)}"></label>
       <label class="field">${draft.kind === 'recipe' ? 'Ingredients and method' : 'Your tip'}
         <textarea id="tBody" rows="9" maxlength="3000" required placeholder="${draft.kind === 'recipe' ? 'What you need…\n\nHow to make it…' : 'Gooi hom soos ’n plankie steak!'}">${esc(draft.body)}</textarea></label>
       <p class="muted small"><span id="tCount">${draft.body.length}</span>/3000 · Keep it lekker: no rude stuff and no adverts. Posts that break this get removed. Your name shows on your post.</p>

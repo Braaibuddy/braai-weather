@@ -93,6 +93,7 @@ export async function signInGoogle() {
 
 // Emails send people back to Braaicast: either straight here with the code (we finish it),
 // or, after Firebase's own page, to ?done=… so we can say what happened.
+// (No verify email: Braaicast doesn't need a verified address, and Firebase's page for it can't be styled on this plan.)
 const backTo = (mode) => ({ url: `${location.origin}${location.pathname}?done=${mode}`, handleCodeInApp: true });
 
 export async function signUpEmail(email, pw) {
@@ -102,7 +103,6 @@ export async function signUpEmail(email, pw) {
     await auth.linkWithCredential(cur, auth.EmailAuthProvider.credential(email, pw));
     await cur.getIdToken(true);
   } else await auth.createUserWithEmailAndPassword(a, email, pw);
-  auth.sendEmailVerification(a.currentUser, backTo('verifyEmail')).catch(() => {});
 }
 
 export async function signInEmail(email, pw) {

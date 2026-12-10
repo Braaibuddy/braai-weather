@@ -29,12 +29,31 @@ function shuffle(arr, seed) {
 // Same 10 questions for everyone on a given day, no repeats until the whole bank is used.
 export function dailySet(day) {
   const dayNum = Math.floor(Date.parse(`${day}T00:00:00Z`) / 864e5);
-  const perCycle = Math.floor(QUESTIONS.length / DAILY_N);
-  const perm = shuffle(QUESTIONS.map((_, i) => i), `cycle-${Math.floor(dayNum / perCycle)}`);
+  // The bank grew from 106 to 300+ questions on 11 Dec 2026; earlier days keep the sets people already played.
+  const bank = day < '2026-12-11' ? 106 : QUESTIONS.length;
+  const perCycle = Math.floor(bank / DAILY_N);
+  const perm = shuffle(Array.from({ length: bank }, (_, i) => i), `cycle-${Math.floor(dayNum / perCycle)}`);
   const pos = dayNum % perCycle;
   return perm.slice(pos * DAILY_N, pos * DAILY_N + DAILY_N);
 }
 const roomSet = (seed, n) => shuffle(QUESTIONS.map((_, i) => i), seed).slice(0, n);
+
+// Questions this phone has already had (daily quiz or live games), newest last, so live games can skip them.
+const SEEN = 'braai:seen', SEEN_MAX = 400;
+const seenList = () => { try { return JSON.parse(localStorage.getItem(SEEN)) || []; } catch { return []; } };
+const markSeen = (idx) => {
+  if (idx == null) return;
+  const l = seenList().filter((x) => x !== idx); l.push(idx);
+  localStorage.setItem(SEEN, JSON.stringify(l.slice(-SEEN_MAX)));
+};
+const seenCode = () => seenList().map((x) => x.toString(36)).join('.');
+const parseSeen = (s) => new Set(String(s || '').split('.').filter(Boolean).map((x) => parseInt(x, 36)));
+// Pick n questions for a live game: ones nobody in the room has had first, then the ones the fewest players have had.
+export function pickRoomSet(seed, n, seenSets) {
+  const order = shuffle(QUESTIONS.map((_, i) => i), seed);
+  const count = (i) => seenSets.reduce((a, set) => a + (set.has(i) ? 1 : 0), 0);
+  return order.map((i, k) => [i, count(i), k]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).slice(0, n).map((x) => x[0]);
+}
 function question(idx, seed) {
   const src = QUESTIONS[idx];
   const order = shuffle([0, 1, 2, 3], `${seed}-${idx}`);
@@ -172,6 +191,7 @@ function dailyQuiz(view) {
 
   const show = () => {
     const qd = question(set[i], `daily-${day}`);
+    markSeen(set[i]);
     const deadline = Date.now() + QTIME;
     let picked = null, done = false;
     const draw = (reveal, note = '') => {
@@ -232,14 +252,14 @@ function roomView(view, code) {
   if (!be.online()) { view.innerHTML = '<p class="empty">Live games aren\'t switched on yet.</p>'; return; }
   view.innerHTML = '<p class="empty">Connecting…</p>';
   S.room = code;
-  let room = null, lastKey = '', advancing = '';
+  let room = null, lastKey = '', advancing = '', sharedRound = -1;
 
   const myUid = () => be.me();
   const players = () => Object.entries(room?.players || {}).map(([uid, p]) => ({ uid, ...p }));
   const ranked = () => players().sort((a, b) => (b.score || 0) - (a.score || 0));
   const meta = () => room.meta;
   const isHost = () => meta().host === myUid();
-  const set = () => roomSet(meta().seed, meta().n);
+  const set = () => (Array.isArray(meta().qs) && meta().qs.length ? meta().qs : roomSet(meta().seed, meta().n));
   const qd = () => question(set()[meta().q], meta().seed);
   const ansKey = () => `${meta().round || 0}_${meta().q}`;
   const answers = () => room.answers?.[ansKey()] || {};
@@ -307,9 +327,16 @@ function roomView(view, code) {
         <a class="btn ghost wide" href="#/play">Leave</a>`;
       view.querySelector('#share').onclick = share;
       const st = view.querySelector('#start');
-      if (st) st.onclick = () => { st.disabled = true; be.setStage(code, { status: 'q', q: 0, qAt: 'now' }); };
+      if (st) st.onclick = () => {
+        st.disabled = true;
+        // Skip questions the players have already had (each phone shares its list when it enters the lobby).
+        const seen = players().filter((p) => p.online !== false).map((p) => (p.uid === me ? new Set(seenList()) : parseSeen(p.seen)));
+        be.setStage(code, { status: 'q', q: 0, qAt: 'now', qs: pickRoomSet(m.seed, m.n, seen) });
+      };
+      if (sharedRound !== (m.round || 0)) { sharedRound = m.round || 0; be.shareSeen(code, seenCode()).catch(() => {}); }
     } else if (m.status === 'q' || m.status === 'reveal') {
       const reveal = m.status === 'reveal';
+      markSeen(set()[m.q]);
       const mineA = answers()[me];
       const inCount = Object.keys(answers()).length, total = inGame().length;
       const myScore = players().find((p) => p.uid === me)?.score || 0;
@@ -338,7 +365,7 @@ function roomView(view, code) {
         again.disabled = true;
         const zero = Object.fromEntries(players().map((p) => [p.uid, 0]));
         await be.setScores(code, zero);
-        be.setStage(code, { status: 'lobby', q: -1, round: (m.round || 0) + 1, seed: `${code}-${Date.now()}`, last: null });
+        be.setStage(code, { status: 'lobby', q: -1, round: (m.round || 0) + 1, seed: `${code}-${Date.now()}`, last: null, qs: null });
       };
     }
   };

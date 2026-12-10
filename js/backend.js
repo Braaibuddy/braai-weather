@@ -315,6 +315,12 @@ export async function joinRoom(code, name) {
 }
 const presence = new Map(); // room code -> stop watching the connection
 
+// Share which questions this phone has already had, so the host can pick fresh ones (compact base-36 list).
+export async function shareSeen(code, seen) {
+  const { db, uid, m } = await connect();
+  await m.set(m.ref(db, `rooms/${code}/players/${uid}/seen`), String(seen).slice(0, 2000));
+}
+
 export async function leaveRoom(code) {
   if (!fb) return;
   presence.get(code)?.(); presence.delete(code);

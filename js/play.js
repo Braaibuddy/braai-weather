@@ -41,6 +41,9 @@ function question(idx, seed) {
   return { q: src.q, c: src.c, options: order.map((o) => src.a[o]), correct: order.indexOf(0) };
 }
 const points = (msLeft) => 50 + Math.round(50 * Math.min(1, Math.max(0, msLeft / QTIME)));
+// Live rooms: everyone gets to answer; right answers score 40-90 by speed, and the fastest right answer gets +10.
+const FASTEST = 10;
+const roomPoints = (msLeft) => 40 + Math.round(50 * Math.min(1, Math.max(0, msLeft / QTIME)));
 
 /* ---------- session (timers and listeners to clean up) ---------- */
 let S = { timers: [], unsubs: [], room: null };
@@ -240,6 +243,11 @@ function roomView(view, code) {
   const qd = () => question(set()[meta().q], meta().seed);
   const ansKey = () => `${meta().round || 0}_${meta().q}`;
   const answers = () => room.answers?.[ansKey()] || {};
+  // Players still in the game: online now, or answered the previous question (a phone that briefly dropped still counts).
+  const inGame = () => {
+    const prev = room.answers?.[`${meta().round || 0}_${meta().q - 1}`] || {};
+    return players().filter((p) => p.online !== false || prev[p.uid] || answers()[p.uid]);
+  };
 
   const shareUrl = () => `${location.origin}${location.pathname}#/play/join/${code}`;
   const share = async () => {
@@ -252,24 +260,26 @@ function roomView(view, code) {
       <span class="rank">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="nm">${esc(p.name)}${p.uid === meta().host ? ' <small>host</small>' : ''}</span>
       ${last[p.uid] ? `<span class="plus">+${last[p.uid]}</span>` : ''}<span class="sc">${p.score || 0}</span></li>`).join('')}</ol>`;
 
-  // Host: score the current question once everyone online has answered or time is up.
+  // Host: score the current question when time is up, or earlier once every player still in the game has answered.
+  // "Still in the game" = online now, or answered the previous question (so a phone that briefly dropped is still waited for).
   const hostTick = () => {
     if (!room || !isHost() || meta().status !== 'q') return;
     const key = `score-${ansKey()}`;
     if (advancing === key) return;
     const deadline = (meta().qAt || 0) + QTIME;
-    const onlinePlayers = players().filter((p) => p.online !== false);
     const a = answers();
-    const allIn = onlinePlayers.every((p) => a[p.uid]);
+    const allIn = inGame().every((p) => a[p.uid]);
     if (!allIn && be.serverNow() < deadline + 400) return;
     advancing = key;
     const right = qd().correct, totals = {}, last = {};
+    const correct = players().filter((p) => a[p.uid]?.i === right).sort((x, y) => a[x.uid].at - a[y.uid].at);
+    const fastest = correct.length > 1 ? correct[0].uid : null; // a bonus only means something with a race
     for (const p of players()) {
       const ans = a[p.uid];
-      const pts = ans && ans.i === right ? points(deadline - ans.at) : 0;
+      const pts = ans && ans.i === right ? roomPoints(deadline - ans.at) + (p.uid === fastest ? FASTEST : 0) : 0;
       totals[p.uid] = (p.score || 0) + pts; if (pts) last[p.uid] = pts;
     }
-    be.setScores(code, totals).then(() => be.setStage(code, { status: 'reveal', last }));
+    be.setScores(code, totals).then(() => be.setStage(code, { status: 'reveal', last, fastest }));
   };
   const hostNext = () => {
     const key = `next-${ansKey()}`;
@@ -278,7 +288,7 @@ function roomView(view, code) {
     later(() => {
       if (!room || meta().status !== 'reveal') return;
       const nq = meta().q + 1;
-      be.setStage(code, nq < meta().n ? { status: 'q', q: nq, qAt: 'now', last: null } : { status: 'end', last: null });
+      be.setStage(code, nq < meta().n ? { status: 'q', q: nq, qAt: 'now', last: null, fastest: null } : { status: 'end', last: null, fastest: null });
     }, REVEAL_MS);
   };
 
@@ -289,6 +299,7 @@ function roomView(view, code) {
           <p class="eyebrow">Room code</p><div class="code">${code}</div>
           <button class="btn btn-fire" id="share">Invite friends</button>
           <p class="muted center">Friends open Braaicast → Play → enter <b>${code}</b>, or tap your invite link.</p>
+          <p class="muted center small">Everyone answers every question. Right answers score more the quicker you are, and the fastest right answer gets a ⚡ +${FASTEST} bonus.</p>
         </section>
         <h2 class="section-title">At the fire (${players().filter((p) => p.online !== false).length})</h2>
         ${scoreboard()}
@@ -300,10 +311,10 @@ function roomView(view, code) {
     } else if (m.status === 'q' || m.status === 'reveal') {
       const reveal = m.status === 'reveal';
       const mineA = answers()[me];
-      const inCount = Object.keys(answers()).length, total = players().filter((p) => p.online !== false).length;
+      const inCount = Object.keys(answers()).length, total = inGame().length;
       const myScore = players().find((p) => p.uid === me)?.score || 0;
       const footer = reveal
-        ? (m.last?.[me] ? `<span class="good">+${m.last[me]} · Lekker!</span>` : `<span class="bad">${mineA ? 'Not quite' : 'Too slow'}</span>`) + scoreboard(m.last || {})
+        ? (m.last?.[me] ? `<span class="good">+${m.last[me]} · ${m.fastest === me ? '⚡ Fastest! +' + FASTEST + ' bonus' : 'Lekker!'}</span>` : `<span class="bad">${mineA ? 'Not quite' : 'Time\'s up'}</span>`) + scoreboard(m.last || {})
         : `<span class="muted">${inCount}/${total} answered</span>`;
       view.innerHTML = questionHTML({ num: m.q + 1, total: m.n, qd: qd(), picked: mineA ? mineA.i : null, reveal, deadline: (m.qAt || be.serverNow()) + QTIME, now: be.serverNow(), score: myScore, footer });
       view.querySelectorAll('[data-ans]').forEach((b) => b.onclick = () => {

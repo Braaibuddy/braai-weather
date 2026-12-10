@@ -303,12 +303,21 @@ export async function joinRoom(code, name) {
   const pRef = m.ref(db, `rooms/${code}/players/${uid}`);
   const existing = await m.get(pRef);
   await m.update(pRef, { name, online: true, ...(existing.exists() ? {} : { score: 0, joined: m.serverTimestamp() }) });
-  m.onDisconnect(m.ref(db, `rooms/${code}/players/${uid}/online`)).set(false);
+  // Stay marked online: after any dropped connection (phone dimmed, switched apps) mark this player back online.
+  presence.get(code)?.();
+  const onlineRef = m.ref(db, `rooms/${code}/players/${uid}/online`);
+  presence.set(code, m.onValue(m.ref(db, '.info/connected'), (snap) => {
+    if (snap.val() !== true) return;
+    m.onDisconnect(onlineRef).set(false);
+    m.set(onlineRef, true).catch(() => {});
+  }));
   return meta.val();
 }
+const presence = new Map(); // room code -> stop watching the connection
 
 export async function leaveRoom(code) {
   if (!fb) return;
+  presence.get(code)?.(); presence.delete(code);
   const { db, uid, m } = fb;
   await m.set(m.ref(db, `rooms/${code}/players/${uid}/online`), false).catch(() => {});
 }

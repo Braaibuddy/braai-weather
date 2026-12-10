@@ -1,10 +1,10 @@
 // Braaicast service worker: offline app shell, cached forecasts, push notifications.
-const VERSION = 'v18';
+const VERSION = 'v19';
 const SHELL = `braai-shell-${VERSION}`;
 const RUNTIME = 'braai-runtime';
 const ASSETS = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
-  'js/app.js', 'js/score.js', 'js/api.js', 'js/store.js', 'js/shop.js', 'js/config.js', 'js/play.js', 'js/intro.js', 'js/quiz-data.js', 'js/backend.js', 'js/account.js', 'js/firebase-config.js',
+  'js/app.js', 'js/score.js', 'js/api.js', 'js/store.js', 'js/shop.js', 'js/config.js', 'js/play.js', 'js/intro.js', 'js/quiz-data.js', 'js/backend.js', 'js/account.js', 'js/install.js', 'js/firebase-config.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/badge.png',
 ];
 

@@ -6,6 +6,7 @@ import { renderShop } from './shop.js';
 import { renderPlay, cleanupPlay } from './play.js';
 import { startIntro } from './intro.js';
 import { online } from './backend.js';
+import { installCardHTML, bindInstall, onInstallChange } from './install.js';
 import { showGate, handleEmailLink, checkAccount, signedInHint, accountCardHTML, bindAccount, privacyHTML, renderPlayers } from './account.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -151,7 +152,7 @@ function renderWeek() {
         ${stat(I.sunset, 'Sunset', hhmm(d.sunset))}
       </div>
     </a>`).join('');
-  return `${hero}<section class="week" aria-label="7 day braai forecast">${cards}</section>
+  return `${installCardHTML('week')}${hero}<section class="week" aria-label="7 day braai forecast">${cards}</section>
     <p class="foot muted">Scores use the best 3 hours between 11:00 and an hour after sunset. Wind 40% · Sky 30% · Rain & temp 30%.</p>`;
 }
 
@@ -252,8 +253,6 @@ function renderDay(date) {
 }
 
 /* ---------- alerts / settings ---------- */
-function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
-const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
 // The push-code card is only for the app's owner (whoever runs the GitHub job).
 // Open #/alerts/owner once on a device to show it there; #/alerts/guest hides it again.
@@ -272,14 +271,12 @@ async function renderAlerts(arg) {
   if (pushOK && perm === 'granted') {
     try { sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); } catch {}
   }
-  const iosHint = isIOS() && !standalone()
-    ? `<div class="note fire">On iPhone, notifications only work once Braaicast is on your home screen. Tap <b>Share</b> → <b>Add to Home Screen</b>, open it from there, then come back here.</div>` : '';
   const permLabel = { granted: 'On', denied: 'Blocked in browser settings', default: 'Off', unsupported: 'Not supported here' }[perm];
   return `
     <h1 class="page-title">Settings</h1>
     ${online() ? accountCardHTML() : ''}
     <h2 class="section-title">Alerts</h2>
-    ${iosHint}
+    ${installCardHTML('alerts')}
     <section class="card">
       <div class="row"><div><h3>Notifications</h3><p class="muted">Status: <b>${permLabel}</b>${owner && sub ? ' · push subscribed' : ''}</p></div>
         ${perm !== 'granted' && perm !== 'unsupported' && perm !== 'denied' ? '<button class="btn btn-fire" id="enableN">Turn on</button>' : ''}
@@ -447,10 +444,10 @@ async function route() {
   if (tab === 'day') view.innerHTML = renderDay(arg || todayStr());
   else if (tab === 'shop') renderShop(view);
   else if (tab === 'play') renderPlay(view, [arg, arg2]);
-  else if (tab === 'alerts') { view.innerHTML = await renderAlerts(arg); bindAlerts(); }
+  else if (tab === 'alerts') { view.innerHTML = await renderAlerts(arg); bindAlerts(); bindInstall(); }
   else if (tab === 'players') renderPlayers(view);
   else if (tab === 'privacy') view.innerHTML = `<section class="card prose">${privacyHTML()}</section><a class="btn ghost wide" href="#/alerts">Back to Settings</a>`;
-  else view.innerHTML = renderWeek();
+  else { view.innerHTML = renderWeek(); bindInstall(); }
   if (tab === 'day') { const w = $('.hr.win', view); w?.scrollIntoView({ inline: 'center', block: 'nearest' }); window.scrollTo(0, 0); }
 }
 // Forecast updates only redraw the forecast screens (never interrupt a quiz or the shopping list).
@@ -458,6 +455,8 @@ function render() {
   const tab = (location.hash || '#/week').split('/')[1] || 'week';
   if (tab === 'week' || tab === 'day') route();
 }
+// When the browser offers (or withdraws) its install button, redraw the pages that show it.
+onInstallChange(() => { const t = (location.hash || '#/week').split('/')[1] || 'week'; if (t === 'week' || t === 'alerts') route(); });
 window.addEventListener('hashchange', () => { route(); window.scrollTo({ top: 0 }); });
 
 function applyTheme() {

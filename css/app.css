@@ -410,3 +410,15 @@ html.gate-open body > :not(.gate) { visibility: hidden; }
 .link-icon { width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 4px; display: grid; place-items: center; font: 700 32px/1 var(--body); color: #fffaf2; }
 .link-icon.ok { background: #2f8f4e; }
 .link-icon.bad { background: #c4261a; }
+
+/* "Put Braaicast on your home screen" card */
+.install-card { position: relative; }
+.install-head { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+.install-head img { border-radius: 11px; flex: none; }
+.install-head h3 { margin: 0 0 2px; }
+.install-head p { margin: 0; font-size: 14px; }
+.install-steps { margin: 4px 0 0; padding-left: 22px; display: grid; gap: 8px; font-size: 15px; }
+.install-steps li { padding-left: 2px; }
+.ios-share { width: 20px; height: 20px; vertical-align: -4px; color: #0a84ff; margin-left: 2px; }
+.install-later { display: block; margin: 10px auto 0; font-size: 14px; }
+.install-steps .nw { white-space: nowrap; }

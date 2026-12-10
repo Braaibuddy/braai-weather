@@ -1,8 +1,15 @@
 # Braaicast: settings for this folder only (Apache / LiteSpeed hosting).
 # Serve the app's own index.html, and keep WordPress rewrites out of this folder.
 DirectoryIndex index.html
+
+# Send everyone to https://www.braaicast.co.za (padlock, and one address so sign-ins and
+# installed apps stay together). Certificate renewal checks under /.well-known are left alone.
 <IfModule mod_rewrite.c>
-  RewriteEngine Off
+  RewriteEngine On
+  RewriteCond %{REQUEST_URI} !^/\.well-known/
+  RewriteCond %{HTTPS} !=on [OR]
+  RewriteCond %{HTTP_HOST} !^www\. [NC]
+  RewriteRule ^ https://www.braaicast.co.za%{REQUEST_URI} [R=301,L]
 </IfModule>
 
 AddType application/manifest+json .webmanifest

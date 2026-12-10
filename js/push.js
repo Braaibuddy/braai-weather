@@ -18,9 +18,12 @@ export async function subscribePush() {
     reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC_KEY) });
 }
 
+// getRegistration answers at once; serviceWorker.ready would wait forever when the browser
+// refused to start the service worker (for example on a site whose certificate isn't trusted).
 async function currentSub() {
   if (!pushSupported()) return null;
-  try { return await (await navigator.serviceWorker.ready).pushManager.getSubscription(); } catch { return null; }
+  try { const reg = await navigator.serviceWorker.getRegistration(); return reg ? await reg.pushManager.getSubscription() : null; }
+  catch { return null; }
 }
 
 // A short, stable ID for this phone's push address (one player can have several phones).
@@ -49,9 +52,13 @@ export async function syncPush(loc, settings) {
   return true;
 }
 
-// Stop the morning alert on this phone (the browser permission stays as it is).
+// Stop alerts on this phone (the browser permission stays as it is). Never takes more than
+// a few seconds, so signing out can't get stuck on it (offline, or no service worker).
 export async function removeThisPhone() {
   localStorage.removeItem(SYNCED);
-  const sub = await currentSub();
-  if (sub) await be.removePush(await idFor(sub.endpoint)).catch(() => {});
+  const work = (async () => {
+    const sub = await currentSub();
+    if (sub) await be.removePush(await idFor(sub.endpoint));
+  })().catch(() => {});
+  await Promise.race([work, new Promise((r) => setTimeout(r, 4000))]);
 }

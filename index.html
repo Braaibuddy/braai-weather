@@ -18,8 +18,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Saira+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/app.css">
-  <script>/* paint the opening screen's cream straight away (not for quiz invite links); a fallback clears it */
-    if (!/^#\/(play\/room|alerts\/(owner|guest))/.test(location.hash)) { document.documentElement.classList.add('intro-pending'); setTimeout(function () { document.documentElement.classList.remove('intro-pending'); }, 4000); }</script>
+  <script>/* paint the opening screen's cream straight away (only when opening on the Week page); a fallback clears it */
+    if (/^(#\/?(week\b.*)?)?$/.test(location.hash)) { document.documentElement.classList.add('intro-pending'); setTimeout(function () { document.documentElement.classList.remove('intro-pending'); }, 4000); }</script>
 </head>
 <body>
   <div class="sky-glow" aria-hidden="true"></div>

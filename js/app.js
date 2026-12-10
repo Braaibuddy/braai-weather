@@ -458,7 +458,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 applyTheme();
-// Opening screen with today's rating. Skipped for quiz invite links, so friends get straight into the game.
-let intro = /^#\/(play\/room|alerts\/owner|alerts\/guest)/.test(location.hash) ? null : startIntro();
+// Opening screen with today's rating: only when the app opens (or is refreshed) on the Week page.
+let intro = /^(#\/?(week\b.*)?)?$/.test(location.hash) ? startIntro() : null;
 route();
 load();

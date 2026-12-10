@@ -542,3 +542,15 @@ html.gate-open body > :not(.gate) { visibility: hidden; }
 .p-tools .btn.small { padding: 7px 14px; font-size: 13px; }
 .answers.two { grid-template-columns: 1fr 1fr; }
 .answers.two .ans { justify-content: center; text-align: center; padding: 12px 8px; }
+
+.p-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin: 12px 0 4px; }
+.p-thumbs.big { grid-template-columns: repeat(auto-fit, minmax(150px, 220px)); justify-content: center; margin-bottom: 14px; }
+.p-thumb { margin: 0; border-radius: 16px; overflow: hidden; border: 2px solid var(--line); background: var(--bg2); }
+.p-thumb canvas { display: block; width: 100%; aspect-ratio: 1; background: #fffaf1; }
+.p-thumb figcaption { display: flex; justify-content: space-between; gap: 6px; padding: 7px 10px; font-size: 13px; }
+.p-thumb figcaption span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p-thumb[role="button"] { cursor: pointer; }
+.p-thumb[role="button"]:active { transform: scale(.98); }
+.p-thumb.own { opacity: .5; }
+.p-thumb.picked { border-color: var(--flame); box-shadow: 0 0 0 3px rgba(239, 62, 35, .35); }
+.pict #pDone { margin-top: 4px; }

@@ -237,8 +237,17 @@ function renderDay(date) {
 function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
-async function renderAlerts() {
+// The push-code card is only for the app's owner (whoever runs the GitHub job).
+// Open #/alerts/owner once on a device to show it there; #/alerts/guest hides it again.
+function isOwner(arg) {
+  if (arg === 'owner') localStorage.setItem('braai:owner', '1');
+  if (arg === 'guest') localStorage.removeItem('braai:owner');
+  return localStorage.getItem('braai:owner') === '1';
+}
+
+async function renderAlerts(arg) {
   const s = store.settings();
+  const owner = isOwner(arg);
   const perm = 'Notification' in window ? Notification.permission : 'unsupported';
   const pushOK = 'serviceWorker' in navigator && 'PushManager' in window;
   let sub = null;
@@ -252,7 +261,7 @@ async function renderAlerts() {
     <h1 class="page-title">Alerts</h1>
     ${iosHint}
     <section class="card">
-      <div class="row"><div><h3>Notifications</h3><p class="muted">Status: <b>${permLabel}</b>${sub ? ' · push subscribed' : ''}</p></div>
+      <div class="row"><div><h3>Notifications</h3><p class="muted">Status: <b>${permLabel}</b>${owner && sub ? ' · push subscribed' : ''}</p></div>
         ${perm !== 'granted' && perm !== 'unsupported' && perm !== 'denied' ? '<button class="btn btn-fire" id="enableN">Turn on</button>' : ''}
         ${perm === 'granted' ? '<button class="btn" id="testN">Test</button>' : ''}
       </div>
@@ -260,13 +269,13 @@ async function renderAlerts() {
       <label class="range">Great-day reminder threshold <b id="thrV">${s.threshold.toFixed(1)}</b>
         <input type="range" id="thr" min="6" max="9.5" step="0.5" value="${s.threshold}"></label>
     </section>
-    <section class="card">
+    ${owner ? `<section class="card">
       <h3>Daily push, even when the app is closed</h3>
       <p class="muted">A free GitHub Actions job checks the forecast every morning and pushes today's score, plus a heads-up 1–2 days before a great braai day. Copy this phone's push code into the <code>PUSH_SUBSCRIPTIONS</code> secret on GitHub (see README).</p>
       ${sub ? `<textarea readonly id="subJson" rows="4">${esc(JSON.stringify(sub))}</textarea>
         <div class="row"><button class="btn btn-fire" id="copySub">Copy push code</button><button class="btn" id="unsub">Unsubscribe</button></div>`
         : `<p class="muted">${perm === 'granted' ? (pushOK ? '<button class="btn btn-fire" id="subBtn">Create push code</button>' : 'Push is not available in this browser.') : 'Turn on notifications first.'}</p>`}
-    </section>
+    </section>` : ''}
     <section class="card">
       <h3>Look</h3>
       <div class="seg" role="radiogroup" aria-label="Theme">
@@ -408,7 +417,7 @@ async function route() {
   document.querySelectorAll('.tabs a').forEach((a) => a.classList.toggle('on', a.dataset.tab === tab));
   if (tab === 'day') view.innerHTML = renderDay(arg || todayStr());
   else if (tab === 'shop') renderShop(view);
-  else if (tab === 'alerts') { view.innerHTML = await renderAlerts(); bindAlerts(); }
+  else if (tab === 'alerts') { view.innerHTML = await renderAlerts(arg); bindAlerts(); }
   else view.innerHTML = renderWeek();
   if (tab === 'day') { const w = $('.hr.win', view); w?.scrollIntoView({ inline: 'center', block: 'nearest' }); window.scrollTo(0, 0); }
 }

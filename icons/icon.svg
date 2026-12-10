@@ -1,14 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <radialGradient id="bg" cx="50%" cy="30%" r="80%"><stop offset="0" stop-color="#4a1d10"/><stop offset=".55" stop-color="#22100b"/><stop offset="1" stop-color="#140906"/></radialGradient>
-    <radialGradient id="sun" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd98a"/><stop offset=".6" stop-color="#ff9a3c" stop-opacity=".55"/><stop offset="1" stop-color="#ff6a2b" stop-opacity="0"/></radialGradient>
-    <linearGradient id="fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff3d1f"/><stop offset=".55" stop-color="#ff8a2b"/><stop offset="1" stop-color="#ffd166"/></linearGradient>
-    <linearGradient id="in" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#fff1c2"/></linearGradient>
-  </defs>
-  <rect width="512" height="512" fill="url(#bg)"/>
-  <circle cx="256" cy="250" r="200" fill="url(#sun)"/>
-  <path d="M256 66c22 74-52 112-52 178 0 30 18 50 38 58-9-38 18-70 44-88 5 50 50 65 50 120a80 80 0 0 1-80 80 96 96 0 0 1-96-96C160 192 256 170 256 66Z" fill="url(#fl)"/>
-  <path d="M258 300c8 28-22 40-22 66a26 26 0 0 0 52 0c0-26-20-38-30-66Z" fill="url(#in)"/>
-  <g stroke="#2a120a" stroke-width="12" stroke-linecap="round"><path d="M118 424h276"/></g>
-  <g stroke="#c9a08a" stroke-width="7" stroke-linecap="round" opacity=".9"><path d="M140 424h232M160 408h192"/></g>
+  <title>Braaicast</title>
+  <defs><filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .93  0 0 0 0 .26  0 0 0 0 .16  0 0 0 2.4 -1.45" result="d"/><feComposite in="d" in2="SourceGraphic" operator="in" result="s"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="s"/></feMerge></filter></defs>
+  <rect width="512" height="512" fill="#f3e9d8"/>
+  <g transform="translate(0 20)"><g stroke="#1c1412" stroke-width="10" stroke-linecap="round"><path d="M81.2 232.4L56.7 223.5M113.5 176.4L93.6 159.7M163 134.9L150 112.4M223.6 112.8L219.1 87.2M288.4 112.8L292.9 87.2"/></g><g stroke="#ef3e23" stroke-width="10" stroke-linecap="round"><path d="M349 134.9L362 112.4M430.8 232.4L455.3 223.5"/></g><path d="M384 186L428 148" stroke="#ef3e23" stroke-width="20" stroke-linecap="round"/></g>
+  <g transform="translate(38.4 64.4) scale(.85)"><path d="M160 296C150 262 164 236 176 220C176 240 184 252 194 256C186 222 196 184 222 160C220 190 228 208 240 214C236 172 252 128 280 96C276 136 284 170 300 186C302 160 312 142 326 132C322 164 336 196 340 220C344 206 352 198 360 194C358 230 364 262 352 296Z" fill="#ef3e23"/><path d="M146 236c-6-12 0-22 6-28-2 10 2 18 0 28ZM372 214c4-12 12-18 18-20-6 8-8 14-10 24Z" fill="#ef3e23"/><g fill="none" stroke="#f3e9d8" stroke-width="6" stroke-linecap="round"><path d="M212 290C204 262 212 236 226 212"/><path d="M250 292C242 250 252 212 270 180"/><path d="M290 292C282 254 290 222 306 198"/><path d="M326 290C324 264 330 244 340 228"/></g></g>
+  <g transform="translate(0 20)" filter="url(#grain)"><g fill="#1c1412"><rect x="104" y="302" width="304" height="11" rx="5"/><path d="M150 294H362V338L338 372H174L150 338Z"/><path d="M198 368h18l-26 86h-16ZM296 368h18l24 86h-16Z"/><rect x="186" y="414" width="140" height="10" rx="3"/></g><path d="M162 316H350" stroke="#ef3e23" stroke-width="3" opacity=".7"/></g>
 </svg>

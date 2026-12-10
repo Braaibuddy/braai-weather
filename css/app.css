@@ -55,7 +55,7 @@ code { font-size: .85em; background: var(--surface-2); padding: 1px 5px; border-
 .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px 4px; max-width: 720px; margin: 0 auto; }
 .brand { display: flex; align-items: center; gap: 8px; text-decoration: none; font: 700 20px var(--display); letter-spacing: -.03em; }
 .brand b { font-weight: 800; background: linear-gradient(90deg, var(--ember), var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.flame { width: 30px; height: 30px; stroke: none; filter: drop-shadow(0 0 8px rgba(255, 110, 40, .55)); }
+.flame { width: 34px; height: 32px; stroke: none; color: var(--text, #f3e9d8); filter: drop-shadow(0 0 6px rgba(255, 90, 40, .45)); }
 .loc-chip { display: flex; align-items: center; gap: 6px; max-width: 55vw; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line);
   background: var(--surface); color: var(--text); font: 600 14px var(--body); cursor: pointer; backdrop-filter: blur(10px); }
 .loc-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

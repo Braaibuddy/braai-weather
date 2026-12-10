@@ -1,0 +1,55 @@
+// Morning braai alert for everyone: this phone's push address, place and alert setting are saved
+// with the player's account, and the GitHub morning job sends to every saved phone.
+import * as be from './backend.js';
+import { VAPID_PUBLIC_KEY } from './config.js';
+
+const SYNCED = 'braai:pushSynced';
+
+export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
+function b64ToBytes(b64) {
+  const s = atob(b64.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (b64.length % 4)) % 4));
+  return Uint8Array.from(s, (c) => c.charCodeAt(0));
+}
+
+export async function subscribePush() {
+  const reg = await navigator.serviceWorker.ready;
+  return (await reg.pushManager.getSubscription()) ||
+    reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC_KEY) });
+}
+
+async function currentSub() {
+  if (!pushSupported()) return null;
+  try { return await (await navigator.serviceWorker.ready).pushManager.getSubscription(); } catch { return null; }
+}
+
+// A short, stable ID for this phone's push address (one player can have several phones).
+async function idFor(endpoint) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(endpoint));
+  return [...new Uint8Array(h)].slice(0, 10).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Save (or refresh) this phone's morning alert. Skips the write when nothing changed.
+export async function syncPush(loc, threshold) {
+  if (!be.online() || !pushSupported() || Notification.permission !== 'granted' || !loc) return false;
+  const acct = await be.currentAccount();
+  if (!acct) return false;
+  const sub = (await subscribePush()).toJSON();
+  const data = {
+    sub: { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } },
+    lat: Math.round(loc.lat * 1000) / 1000, lon: Math.round(loc.lon * 1000) / 1000,
+    place: String(loc.name || 'Your place').slice(0, 60), threshold: +threshold || 8,
+  };
+  const key = `${acct.uid}|${JSON.stringify(data)}`;
+  if (localStorage.getItem(SYNCED) === key) return true;
+  await be.savePush(await idFor(sub.endpoint), data);
+  localStorage.setItem(SYNCED, key);
+  return true;
+}
+
+// Stop the morning alert on this phone (the browser permission stays as it is).
+export async function removeThisPhone() {
+  localStorage.removeItem(SYNCED);
+  const sub = await currentSub();
+  if (sub) await be.removePush(await idFor(sub.endpoint)).catch(() => {});
+}

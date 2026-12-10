@@ -1,12 +1,12 @@
 import { analyse, fmtWindow, pad, clamp } from './score.js';
 import { fetchForecast, searchPlaces, reverseName } from './api.js';
 import { store } from './store.js';
-import { VAPID_PUBLIC_KEY } from './config.js';
 import { renderShop } from './shop.js';
 import { renderPlay, cleanupPlay } from './play.js';
 import { startIntro } from './intro.js';
 import { online } from './backend.js';
 import { installCardHTML, bindInstall, onInstallChange } from './install.js';
+import { pushSupported, subscribePush, syncPush, removeThisPhone } from './push.js';
 import { showGate, handleEmailLink, checkAccount, signedInHint, accountCardHTML, bindAccount, privacyHTML, renderPlayers } from './account.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -100,7 +100,7 @@ async function load(force = false) {
     state.offline = !navigator.onLine || !!cached;
     state.error = cached ? null : 'Could not load the forecast. Check your connection and try again.';
   }
-  setStatus(); render(); maybeLocalNotify();
+  setStatus(); render(); maybeLocalNotify(); morningSync();
   if (intro) { revealIntro(); intro?.close(); intro = null; }
 }
 
@@ -282,6 +282,7 @@ async function renderAlerts(arg) {
         ${perm !== 'granted' && perm !== 'unsupported' && perm !== 'denied' ? '<button class="btn btn-fire" id="enableN">Turn on</button>' : ''}
         ${perm === 'granted' ? '<button class="btn" id="testN">Test</button>' : ''}
       </div>
+      ${perm === 'granted' && pushOK && online() ? `<label class="toggle"><input type="checkbox" id="pushDaily" ${s.pushDaily !== false ? 'checked' : ''}><span>Morning braai alert at 08:00, even when Braaicast is closed (for ${esc(state.loc?.name || 'your place')})</span></label>` : ''}
       <label class="toggle"><input type="checkbox" id="localDaily" ${s.localDaily ? 'checked' : ''}><span>Show today's score when I open the app (once a day)</span></label>
       <label class="range">Great-day reminder threshold <b id="thrV">${s.threshold.toFixed(1)}</b>
         <input type="range" id="thr" min="6" max="9.5" step="0.5" value="${s.threshold}"></label>
@@ -316,7 +317,7 @@ function bindAlerts() {
   const save = (patch) => store.setSettings({ ...store.settings(), ...patch });
   $('#enableN')?.addEventListener('click', async () => {
     const p = await Notification.requestPermission();
-    if (p === 'granted') { await subscribePush().catch(() => {}); maybeLocalNotify(true); }
+    if (p === 'granted') { save({ pushDaily: true }); await subscribePush().catch(() => {}); await syncPush(state.loc, store.settings().threshold).catch(() => {}); maybeLocalNotify(true); }
     route();
   });
   $('#testN')?.addEventListener('click', () => maybeLocalNotify(true));
@@ -330,11 +331,20 @@ function bindAlerts() {
     e.target.textContent = 'Copied ✓';
   });
   $('#unsub')?.addEventListener('click', async () => {
+    await removeThisPhone();
     const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
     await sub?.unsubscribe(); route();
   });
   $('#localDaily').onchange = (e) => save({ localDaily: e.target.checked });
   $('#thr').oninput = (e) => { $('#thrV').textContent = (+e.target.value).toFixed(1); save({ threshold: +e.target.value }); };
+  $('#thr').onchange = () => morningSync();
+  $('#pushDaily')?.addEventListener('change', async (e) => {
+    const on = e.target.checked; e.target.disabled = true;
+    save({ pushDaily: on });
+    try { if (on) await syncPush(state.loc, store.settings().threshold); else await removeThisPhone(); }
+    catch { save({ pushDaily: !on }); e.target.checked = !on; alert('Could not change the morning alert. Check your connection and try again.'); }
+    e.target.disabled = false;
+  });
   document.querySelectorAll('[data-theme-set]').forEach((b) => b.onclick = () => { save({ theme: b.dataset.themeSet }); applyTheme(); route(); });
   void s;
   bindAccount((why) => signedOut(why));
@@ -347,14 +357,10 @@ function signedOut(why) {
   if (why === 'deleted') { const s = $('#status'); s.textContent = 'Your account was deleted.'; s.className = 'status'; }
 }
 
-function b64ToBytes(b64) {
-  const s = atob(b64.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (b64.length % 4)) % 4));
-  return Uint8Array.from(s, (c) => c.charCodeAt(0));
-}
-async function subscribePush() {
-  const reg = await navigator.serviceWorker.ready;
-  return (await reg.pushManager.getSubscription()) ||
-    reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC_KEY) });
+// Keep this phone's morning alert in step with the place and setting it's for.
+function morningSync() {
+  const s = store.settings();
+  if (s.pushDaily !== false && state.loc) syncPush(state.loc, s.threshold).catch(() => {});
 }
 
 // Local notification with today's score: shown when the app opens, at most once a day.

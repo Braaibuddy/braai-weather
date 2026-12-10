@@ -87,29 +87,26 @@ If the log shows a certificate error, set `FTP_SERVER` to the server name your h
 Two kinds of notification are built in:
 
 1. **In-app (no setup)**: when you open the app, it shows today's score once a day. It only fires when you open the app.
-2. **Real daily push (free, ~5 minutes of setup)**: a GitHub Actions job ([`.github/workflows/notify.yml`](.github/workflows/notify.yml)) runs every morning at **08:00 SAST**, fetches the forecast, scores it with the same code as the app, and sends Web Push to your phone(s). It runs even when the app is closed. No server and no paid service.
+2. **Real daily push for every player (free)**: a GitHub Actions job ([`.github/workflows/notify.yml`](.github/workflows/notify.yml)) runs every morning at **08:00 SAST**. When a signed-in player taps **Turn on** under Alerts on the **Me** tab, the app saves that phone's push address, its place and great-day setting in Firebase (`push/{uid}/{phone}`). The job reads them all, fetches each place's forecast once, scores it with the same code as the app, and sends Web Push to every phone. It runs even when the app is closed. Players can switch it off with "Morning braai alert" on the Me tab; signing out or deleting the account removes the phone too, and phones that drop the alert are removed automatically.
 
 ### Set up the daily push
 
-1. Deploy the app (above) and add it to your home screen. On iPhone, open it from the home screen icon.
-2. In the app, open **Alerts → Turn on**, then **Copy push code**.
-3. On GitHub, open the repo's **Settings → Secrets and variables → Actions** and add these **secrets**:
+1. On GitHub, open the repo's **Settings → Secrets and variables → Actions** and add these **secrets**:
 
    | Secret | Value |
    |---|---|
    | `VAPID_PUBLIC_KEY` | `publicKey` from `.secrets/vapid.json` (also in `js/config.js`) |
    | `VAPID_PRIVATE_KEY` | `privateKey` from `.secrets/vapid.json` (keep this private) |
    | `VAPID_SUBJECT` | `mailto:` plus your email, e.g. `mailto:you@example.com` |
-   | `PUSH_SUBSCRIPTIONS` | The push code you copied. For several phones, wrap them in a list: `[ {...}, {...} ]` |
+   | `FIREBASE_SERVICE_ACCOUNT` | Firebase console → ⚙️ **Project settings → Service accounts → Generate new private key**. Open the downloaded file and paste its whole contents. This key can read and change the whole database: keep it only in this secret, never in the repo, and delete the downloaded file afterwards. |
+   | `PUSH_SUBSCRIPTIONS` | Optional: extra push codes copied from the owner card (`#/alerts/owner`), for the `BRAAI_*` place. Phones already saved in Firebase are skipped here. |
 
-4. Optional **variables** (same page, *Variables* tab). Leave them out to use Observatory:
-   `BRAAI_LAT`, `BRAAI_LON`, `BRAAI_PLACE` (name shown in the message), `GREAT_THRESHOLD` (default `8`), `APP_URL` (your Pages URL, so tapping the notification opens the right day).
-5. Test it: **Actions → Daily braai notification → Run workflow**. Your phone should buzz within a few seconds.
+2. Optional **variables** (same page, *Variables* tab): `APP_URL` (default `https://www.braaicast.co.za/`, so tapping the notification opens the right day), and for `PUSH_SUBSCRIPTIONS`/ntfy only: `BRAAI_LAT`, `BRAAI_LON`, `BRAAI_PLACE`, `GREAT_THRESHOLD` (default `8`).
+3. Test it: **Actions → Daily braai notification → Run workflow**. The log says how many phones it sent to.
 
 Good to know:
 - GitHub can start scheduled jobs a few minutes late, and it pauses schedules in repos with no activity for 60 days. Any commit, or re-enabling the workflow under Actions, starts it again.
-- If a phone stops getting pushes (reinstalled app, cleared data), copy a fresh push code into `PUSH_SUBSCRIPTIONS`. The job log says "Subscription expired" when that happens.
-- New keys: `python3 scripts/vapid_keys.py`, then update `js/config.js` and both secrets, and re-copy the push code.
+- New VAPID keys: `python3 scripts/vapid_keys.py`, then update `js/config.js` and both secrets. Every player then has to turn alerts on again.
 
 ### Even simpler alternative: ntfy
 
@@ -155,6 +152,8 @@ js/play.js              Braai Quiz: daily challenge, leaderboard, live rooms
 js/quiz-data.js         quiz questions
 js/backend.js           Firebase (loaded only when configured)
 js/account.js           sign-up screen, account card (change name, sign out, delete account), privacy note
+js/push.js              saves this phone's morning alert (push address, place, setting) in Firebase
+js/install.js           "Put Braaicast on your home screen" card (iPhone steps, Android install button)
 js/firebase-config.js   your Firebase web config
 database.rules.json     Firebase database security rules
 js/store.js             localStorage

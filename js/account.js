@@ -1,5 +1,6 @@
 // Accounts: the sign-up screen everyone sees first, the account card in Settings, and the privacy note.
 import * as be from './backend.js';
+import { removeThisPhone } from './push.js';
 import { CONTACT_EMAIL, OWNER_UID } from './config.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -44,14 +45,16 @@ export function privacyHTML() {
       <li>Your <b>email address</b> and account ID, so you can sign in on any phone. With Google sign-in, Google tells us your email and name; we never see your Google password.</li>
       <li>Your <b>quiz scores</b>, and the scores and answers in live games you join.</li>
     </ul>
+    <h3>Morning alerts</h3>
+    <p>If you turn on alerts, we also keep your phone's alert address (made by your browser, not your number), the place you get the forecast for, and your great-day setting, so we can send the morning braai alert. Turning the morning alert off, signing out or deleting your account removes them.</p>
     <h3>Why</h3>
-    <p>To run your account, the daily quiz (one go per person per day) and live games. That's it: no ads, and we don't sell or share your details.</p>
+    <p>To run your account, the daily quiz (one go per person per day), live games and morning alerts. That's it: no ads, and we don't sell or share your details.</p>
     <h3>Who can see it</h3>
     <p>Other players see your name and scores on leaderboards and in games. Your email is never shown to other players; only you and the app's owner can see it.</p>
     <h3>Where it's stored</h3>
     <p>With Google Firebase, in Belgium (EU). Your saved places, shopping list and settings stay on your phone.</p>
     <h3>Your location</h3>
-    <p>When you search a place or tap "Use my location", the place's coordinates go to <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> to get the forecast. We don't store your location on our servers.</p>
+    <p>When you search a place or tap "Use my location", the place's coordinates go to <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> to get the forecast. We don't store your location on our servers, except the place you get morning alerts for.</p>
     <h3>Your rights</h3>
     <p>You can change your name or delete your account any time on the <b>Me</b> tab. Deleting removes your name, email and account. Your old quiz scores stay on past leaderboards as "${be.FORMER}". Under POPIA you can also ask what we hold about you, or ask us to correct it.</p>
     ${CONTACT_EMAIL ? `<p>Questions: <a href="mailto:${esc(CONTACT_EMAIL)}">${esc(CONTACT_EMAIL)}</a></p>` : ''}`;
@@ -264,7 +267,7 @@ export async function bindAccount(onSignedOut) {
     try { await be.saveName(v); localStorage.setItem('braai:name', v.slice(0, 20)); say('Saved. New scores use this name.'); }
     catch (x) { say(msg(x)); }
   };
-  $('#acOut').onclick = async () => { await be.signOut().catch(() => {}); forget(); onSignedOut(); };
+  $('#acOut').onclick = async () => { await removeThisPhone(); await be.signOut().catch(() => {}); forget(); onSignedOut(); };
   $('#acDel').onclick = () => { $('#acDelBox').hidden = !$('#acDelBox').hidden; };
   $('#acDelGo').onclick = async (e) => {
     const b = e.currentTarget, pw = $('#acPw')?.value;

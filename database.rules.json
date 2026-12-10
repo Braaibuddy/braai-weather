@@ -59,6 +59,53 @@
         }
       },
       ".read": "auth != null && auth.uid === 'D5DasYTVw0VJUXq0SJI4W2mk9Rk1'"
+    },
+    "push": {
+      "$uid": {
+        "$id": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.token.email != null && auth.uid === $uid",
+          ".validate": "$id.matches(/^[0-9a-f]{20}$/) && newData.hasChildren(['sub', 'lat', 'lon', 'place', 'threshold', 'at'])",
+          "sub": {
+            "endpoint": {
+              ".validate": "newData.isString() && newData.val().beginsWith('https://') && newData.val().length <= 1000"
+            },
+            "keys": {
+              "p256dh": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              },
+              "auth": {
+                ".validate": "newData.isString() && newData.val().length <= 100"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "lat": {
+            ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90"
+          },
+          "lon": {
+            ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180"
+          },
+          "place": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+          },
+          "threshold": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10"
+          },
+          "at": {
+            ".validate": "newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        ".write": "auth != null && auth.uid === $uid && !newData.exists()"
+      }
     }
   }
 }

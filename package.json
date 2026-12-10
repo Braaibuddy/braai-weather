@@ -7,6 +7,7 @@
     "notify": "node scripts/notify.mjs"
   },
   "dependencies": {
-    "web-push": "^3.6.7"
+    "web-push": "^3.6.7",
+    "firebase-admin": "^14.6.0"
   }
 }

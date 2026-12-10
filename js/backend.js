@@ -158,9 +158,21 @@ export async function deleteAccount(password) {
     if (s.exists() && s.val().name !== FORMER) updates[`daily/${day}/${uid}`] = { ...s.val(), name: FORMER, at: m.serverTimestamp() };
   }
   updates[`users/${uid}`] = null;
+  updates[`push/${uid}`] = null;
   await m.update(m.ref(db), updates);
   await auth.deleteUser(u);
   fb = null;
+}
+
+/* ---------- morning alerts ---------- */
+// One entry per phone, under the player's account. Only the GitHub morning job (admin) reads them all.
+export async function savePush(id, data) {
+  const { db, uid, m } = await connect();
+  await m.set(m.ref(db, `push/${uid}/${id}`), { ...data, at: m.serverTimestamp() });
+}
+export async function removePush(id) {
+  const { db, uid, m } = await connect();
+  await m.remove(m.ref(db, `push/${uid}/${id}`));
 }
 
 /* ---------- daily challenge ---------- */

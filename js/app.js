@@ -118,7 +118,7 @@ function setStatus(msg) {
 
 /* ---------- views ---------- */
 function stat(icon, label, value, warn = false) {
-  return `<div class="stat${warn ? ' warn' : ''}">${icon}<span class="k">${label}</span><span class="v">${value}</span></div>`;
+  return `<div class="stat${warn ? ' warn' : ''}${label === 'Sky' ? ' sky' : ''}">${icon}<span class="k">${label}</span><span class="v">${value}</span></div>`;
 }
 
 function renderWeek() {
@@ -136,6 +136,7 @@ function renderWeek() {
         <p class="hero-verdict">${best.verdict}${runner ? ` · runner-up <b>${dayName(runner.date, true)}</b>` : ''}</p>
       </div>
       ${ring(best.score, 'xl')}
+      ${optionsHTML(best, 'How to braai')}
     </a>` : '';
   const cards = days.map((d) => `
     <a class="day-card${d.top ? ' top' : ''}" href="#/day/${d.date}" style="--i:${days.indexOf(d)}">

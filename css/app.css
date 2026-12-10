@@ -117,7 +117,7 @@ main { max-width: 720px; margin: 0 auto; padding: 10px 16px 24px; outline: none;
 .stat { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 8px; border-radius: 12px; background: var(--surface); min-width: 0; }
 .stat svg { color: var(--flame); font-size: 15px; margin-bottom: 2px; }
 .stat .k { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
-.stat .v { font: 600 16px/1.15 var(--display); max-width: 100%; overflow-wrap: anywhere; }
+.stat .v { font: 600 16px/1.15 var(--display); max-width: 100%; overflow-wrap: normal; }
 .stat.warn .v, .stat.warn svg { color: var(--warn); }
 .stats.big { grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .stats.big .stat { padding: 12px; background: var(--surface); border: 1px solid var(--line); }
@@ -490,7 +490,7 @@ html.gate-open body > :not(.gate) { visibility: hidden; }
 .intro-meta .opt .ol { color: #1c1412; }
 .intro-meta .opt.yes { --c: #1f8a4c; } .intro-meta .opt.maybe { --c: #b97c00; }
 /* How to braai inside the day page's orange card */
-.hero.static { flex-wrap: wrap; }
+.hero { flex-wrap: wrap; }
 .hero .braai-opts { flex: 1 0 100%; margin: 4px 0 0; position: relative; z-index: 1; }
 .hero .bo-title { color: inherit; opacity: .8; }
 .hero .opt { border: 0; background: rgba(28, 20, 18, .28); padding: 10px 2px 8px; }
@@ -520,3 +520,9 @@ html.gate-open body > :not(.gate) { visibility: hidden; }
 .intro-meta .bb-icon { font-size: 32px; }
 .intro-meta .bo-title { margin-bottom: 6px; }
 .intro-meta .planb { margin-top: 8px; padding: 7px 12px; }
+/* Keep the title and score ring side by side now the hero wraps (for the How to braai row) */
+.hero > .hero-text { flex: 1 1 0; }
+/* Shrink a long one-word value (e.g. Overcast) to fit its box instead of splitting it */
+.stat.sky { container-type: inline-size; }
+.stat.sky .v { font-size: min(16px, 32cqi); }
+.stats.big .stat.sky .v { font-size: min(17px, 32cqi); }

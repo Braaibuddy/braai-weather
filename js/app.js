@@ -6,7 +6,7 @@ import { renderShop } from './shop.js';
 import { renderPlay, cleanupPlay } from './play.js';
 import { startIntro } from './intro.js';
 import { online } from './backend.js';
-import { showGate, checkAccount, signedInHint, accountCardHTML, bindAccount, privacyHTML } from './account.js';
+import { showGate, checkAccount, signedInHint, accountCardHTML, bindAccount, privacyHTML, renderPlayers } from './account.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const view = $('#view');
@@ -448,6 +448,7 @@ async function route() {
   else if (tab === 'shop') renderShop(view);
   else if (tab === 'play') renderPlay(view, [arg, arg2]);
   else if (tab === 'alerts') { view.innerHTML = await renderAlerts(arg); bindAlerts(); }
+  else if (tab === 'players') renderPlayers(view);
   else if (tab === 'privacy') view.innerHTML = `<section class="card prose">${privacyHTML()}</section><a class="btn ghost wide" href="#/alerts">Back to Settings</a>`;
   else view.innerHTML = renderWeek();
   if (tab === 'day') { const w = $('.hr.win', view); w?.scrollIntoView({ inline: 'center', block: 'nearest' }); window.scrollTo(0, 0); }

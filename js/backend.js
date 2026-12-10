@@ -56,7 +56,22 @@ export async function saveName(name) {
   const { db, uid, m } = await connect();
   const ref = m.ref(db, `users/${uid}`);
   const had = (await m.get(m.child(ref, 'since'))).exists();
-  await m.update(ref, { name: name.trim().slice(0, 20), ...(had ? {} : { since: m.serverTimestamp() }) });
+  const email = (await load()).a.currentUser?.email;
+  await m.update(ref, { name: name.trim().slice(0, 20), ...(email ? { email } : {}), ...(had ? {} : { since: m.serverTimestamp() }) });
+}
+
+// Keep the email on the profile (for the owner's players list) in step with the account's email.
+export async function syncEmail(p) {
+  const { db, uid, m } = await connect();
+  const email = (await load()).a.currentUser?.email;
+  if (email && p?.email !== email) await m.update(m.ref(db, `users/${uid}`), { email });
+}
+
+// Owner only (the database rules refuse everyone else): every player's profile.
+export async function allPlayers() {
+  const { db, m } = await connect();
+  const all = (await m.get(m.ref(db, 'users'))).val() || {};
+  return Object.entries(all).map(([uid, p]) => ({ uid, name: p.name || '', email: p.email || '', since: p.since || 0, played: Object.keys(p.played || {}).length }));
 }
 
 // A player from before accounts (anonymous) keeps their uid, and so today's score, when they link.

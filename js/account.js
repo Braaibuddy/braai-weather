@@ -1,6 +1,6 @@
 // Accounts: the sign-up screen everyone sees first, the account card in Settings, and the privacy note.
 import * as be from './backend.js';
-import { CONTACT_EMAIL } from './config.js';
+import { CONTACT_EMAIL, OWNER_UID } from './config.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -47,7 +47,7 @@ export function privacyHTML() {
     <h3>Why</h3>
     <p>To run your account, the daily quiz (one go per person per day) and live games. That's it: no ads, and we don't sell or share your details.</p>
     <h3>Who can see it</h3>
-    <p>Other players see your name and scores on leaderboards and in games. Your email is never shown to anyone.</p>
+    <p>Other players see your name and scores on leaderboards and in games. Your email is never shown to other players; only you and the app's owner can see it.</p>
     <h3>Where it's stored</h3>
     <p>With Google Firebase, in Belgium (EU). Your saved places, shopping list and settings stay on your phone.</p>
     <h3>Your location</h3>
@@ -177,6 +177,7 @@ export async function bindAccount(onSignedOut) {
     <label class="field"><span>Name on leaderboards</span><input id="acName" maxlength="20" value="${esc(name)}" autocomplete="nickname"></label>
     <div class="row start"><button class="btn" id="acSave">Save name</button><button class="btn ghost" id="acOut">Sign out</button></div>
     <p class="err" id="acMsg" role="status"></p>
+    ${be.me() === OWNER_UID ? '<a class="btn wide" href="#/players">See all players</a>' : ''}
     <button class="link danger" id="acDel">Delete my account</button>
     <div class="del-box" id="acDelBox" hidden>
       <p><b>This can't be undone.</b> It deletes your account, name and email. Your old quiz scores stay on past leaderboards as "${be.FORMER}".</p>
@@ -210,6 +211,31 @@ export async function checkAccount() {
     let p; try { p = await be.profile(); } catch { return null; }
     if (!p?.name) return { ok: false, step: 'name' };
     remember(p.name);
+    be.syncEmail(p).catch(() => {});
     return { ok: true };
   } catch { return null; }
+}
+
+/* ---------- owner's players list ---------- */
+const joined = (t) => (t ? new Date(t).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+export function playersHTML(list) {
+  const rows = list.slice().sort((a, b) => (b.since || 0) - (a.since || 0));
+  return `<h1 class="page-title">Players</h1>
+    <p class="muted">${rows.length} ${rows.length === 1 ? 'player' : 'players'} signed up. Only you can see this page.</p>
+    <ul class="players">${rows.map((p) => `<li>
+        <div class="pl-top"><b>${esc(p.name || '(no name yet)')}</b><span class="muted">${joined(p.since)}</span></div>
+        <div class="pl-mail">${p.email ? `<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>` : '<span class="muted">email shows after their next visit</span>'}</div>
+        <div class="muted pl-meta">Daily quizzes played: ${p.played}</div>
+      </li>`).join('')}</ul>
+    <a class="btn ghost wide" href="#/alerts">Back</a>`;
+}
+export async function renderPlayers(view) {
+  view.innerHTML = '<p class="empty">Loading players…</p>';
+  try {
+    if (be.me() !== OWNER_UID) await be.connect();
+    if (be.me() !== OWNER_UID) throw new Error('not-owner');
+    view.innerHTML = playersHTML(await be.allPlayers());
+  } catch {
+    view.innerHTML = '<p class="empty">This page is only for the app\'s owner.</p><a class="btn ghost wide" href="#/alerts">Back</a>';
+  }
 }

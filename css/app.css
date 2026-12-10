@@ -395,3 +395,12 @@ html.gate-open body > :not(.gate) { visibility: hidden; }
 .del-box { margin-top: 12px; padding: 14px; border-radius: 14px; border: 1px solid rgba(255, 90, 78, .45); background: rgba(255, 90, 78, .08); }
 .del-box p { font-size: 14px; }
 .btn-danger { background: #c4261a; color: #fff; border: 0; }
+
+/* owner's players list */
+.players { list-style: none; padding: 0; margin: 0 0 14px; display: grid; gap: 8px; }
+.players li { padding: 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.pl-top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.pl-top b { font-size: 16px; font-weight: 600; }
+.pl-top .muted, .pl-meta { font-size: 13px; }
+.pl-mail { margin: 2px 0; font-size: 14px; word-break: break-all; }
+.pl-mail a { color: var(--flame); }

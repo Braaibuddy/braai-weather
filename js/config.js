@@ -10,3 +10,6 @@ export const DEFAULT_LOCATION = {
 
 // Shown in the privacy note so people can ask about their data. Leave empty to hide the line.
 export const CONTACT_EMAIL = '';
+
+// The app owner's account ID (Firebase → Authentication → Users). Only this account can open the players list.
+export const OWNER_UID = 'D5DasYTVw0VJUXq0SJI4W2mk9Rk1';

@@ -464,3 +464,59 @@ html.gate-open body > :not(.gate) { visibility: hidden; }
 .report { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
 .report p { margin: 0 0 8px; }
 .report .row.start { margin: 0; gap: 8px; }
+
+/* Plan B: gas grill / indoor / charcoal suggestion on days under 7 */
+.planb { margin: 12px 0 0; padding: 9px 12px; border-radius: 12px; font-size: 13.5px; line-height: 1.45;
+  color: var(--text); background: color-mix(in srgb, var(--text) 6%, transparent); border: 1px solid var(--line); }
+.planb b { color: #ef3e23; font-weight: 700; margin-right: 4px; }
+.planb.big { margin: 14px 0 4px; padding: 12px 14px; font-size: 14.5px; }
+.intro-meta .planb { display: block; max-width: 320px; margin: 10px auto 0; padding: 8px 12px; border-radius: 12px;
+  color: #1c1412; background: rgba(28, 20, 18, .06); border: 1px solid rgba(28, 20, 18, .12); }
+.intro-meta .planb b { color: #ef3e23; font-weight: 700; }
+
+/* How to braai: gas / wood / charcoal / indoors / outdoors, each Go, Maybe or No */
+.braai-opts { margin: 14px 0 0; }
+.bo-title { margin: 0 0 8px; font: 600 12px/1 var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.braai-opts ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.opt { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 9px 2px 8px; border-radius: 12px;
+  border: 1.5px solid var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); text-align: center; }
+.opt.yes { --c: #2fa862; } .opt.maybe { --c: #e3a21a; } .opt.no { --c: #ef3e23; }
+.opt.no .oi, .opt.no .ol { opacity: .55; }
+.opt .oi { font-size: 20px; line-height: 1; }
+.opt .ol { font-size: 12px; font-weight: 600; line-height: 1.1; color: var(--text); }
+.opt .os { font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--c); }
+.intro-meta .braai-opts { max-width: 340px; margin: 16px auto 0; }
+.intro-meta .bo-title { color: #6f6258; text-align: center; }
+.intro-meta .opt .ol { color: #1c1412; }
+.intro-meta .opt.yes { --c: #1f8a4c; } .intro-meta .opt.maybe { --c: #b97c00; }
+/* How to braai inside the day page's orange card */
+.hero.static { flex-wrap: wrap; }
+.hero .braai-opts { flex: 1 0 100%; margin: 4px 0 0; position: relative; z-index: 1; }
+.hero .bo-title { color: inherit; opacity: .8; }
+.hero .opt { border: 0; background: rgba(28, 20, 18, .28); padding: 10px 2px 8px; }
+.hero .opt .ol { color: var(--cream); }
+.hero .opt .os { color: #fff; background: var(--c); padding: 2px 7px; border-radius: 999px; margin-top: 2px; }
+.hero .opt.no { background: rgba(28, 20, 18, .14); }
+.hero .opt.no .os { background: #1c1412; color: #f3e9d8; }
+.hero .opt.maybe .os { color: #1c1412; background: #ffc23d; }
+.hero .opt.yes .os { background: #1f8a4c; }
+/* Best way badge: the top pick's icon, big */
+.bo-best { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 10px 14px; border-radius: 16px;
+  background: color-mix(in srgb, var(--text) 8%, transparent); border: 1.5px solid #2fa862; text-align: left; }
+.bb-icon { font-size: 38px; line-height: 1; }
+.bb-text { display: flex; flex-direction: column; gap: 2px; }
+.bb-text small { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
+.bb-text b { font: 700 22px/1.05 var(--display, inherit); }
+.opt.best { box-shadow: 0 0 0 2px #2fa862; }
+.intro-meta .bo-best { background: #fffaf1; border-color: #1f8a4c; color: #1c1412; max-width: 340px; margin: 0 auto 14px; }
+.intro-meta .opt.best { box-shadow: 0 0 0 2px #1f8a4c; }
+.hero .bo-best { background: rgba(28, 20, 18, .35); border-color: #3fc27a; color: var(--cream); }
+.hero .opt.best { box-shadow: 0 0 0 2px #3fc27a; }
+/* Opening screen: smaller gauge on short phones now the How to braai row is there, and scroll if still too tall */
+.intro { overflow-y: auto; place-items: safe center; }
+.intro .meter { width: min(300px, 74vw, 30vh); }
+.intro .meter { width: min(300px, 74vw, 27vh); }
+.intro-meta .bo-best { padding: 8px 12px; margin-bottom: 10px; }
+.intro-meta .bb-icon { font-size: 32px; }
+.intro-meta .bo-title { margin-bottom: 6px; }
+.intro-meta .planb { margin-top: 8px; padding: 7px 12px; }

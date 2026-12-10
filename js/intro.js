@@ -1,5 +1,5 @@
 // Opening screen: the logo's braai-o-meter sweeps to today's score, then shows the rating with some fun copy.
-import { fmtWindow } from './score.js';
+import { fmtWindow, planB, braaiOptions, bestOption } from './score.js';
 
 // Fun copy for every rating, 0 to 10 (today's score rounded). One line is picked at random.
 export const COPY = {
@@ -35,6 +35,19 @@ export const COPY = {
   0:  ['Absolutely not. Batten the hatches.',
        'Zero. Zip. Nada. The braai stays covered today.'],
 };
+
+// Gas / wood / charcoal / indoors / outdoors, each marked Go, Maybe or No for the day.
+const WORD = { yes: 'Go', maybe: 'Maybe', no: 'No' };
+export const BEST_NAME = { wood: 'Wood braai', charcoal: 'Charcoal, lid on', gas: 'Gas grill', indoors: 'Indoor braai' };
+export function optionsHTML(day, title = 'How to braai today') {
+  const best = bestOption(day), opts = braaiOptions(day);
+  const b = opts.find((o) => o.key === best);
+  const chips = opts.map((o) => `
+    <li class="opt ${o.state}${o.key === best ? ' best' : ''}"><span class="oi" aria-hidden="true">${o.icon}</span><span class="ol">${o.label}</span><span class="os">${WORD[o.state]}</span></li>`).join('');
+  return `<div class="braai-opts">
+    <div class="bo-best"><span class="bb-icon" aria-hidden="true">${b.icon}</span><span class="bb-text"><small>Best way ${title.endsWith('today') ? 'today' : 'to braai'}</small><b>${BEST_NAME[best]}</b></span></div>
+    <p class="bo-title">${title}</p><ul>${chips}</ul></div>`;
+}
 
 export function verdictWord(score) {
   if (score >= 8.5) return 'Ja, braai!';
@@ -92,7 +105,7 @@ export function startIntro() {
         <div class="intro-score"><b>0.0</b><span>/10</span></div>
         <h1 class="intro-verdict"></h1>
         <p class="intro-copy"></p>
-        <p class="intro-meta"></p>
+        <div class="intro-meta"></div>
         <button class="btn btn-fire intro-go">Let's go</button>
       </div>
       <p class="intro-skip">Tap anywhere to skip</p>
@@ -148,6 +161,9 @@ export function startIntro() {
     if (today.rain >= 20) bits.push(`${today.rain}% rain`);
     let meta = bits.join(' · ');
     if (extra.better) meta += `<br><span class="better">Better day: <b>${extra.better.name}</b> (${extra.better.score.toFixed(1)})</span>`;
+    meta += optionsHTML(today);
+    const plan = planB(today);
+    if (plan) meta += `<span class="planb"><b>Plan B:</b> ${plan}</span>`;
     $('.intro-meta').innerHTML = meta;
     el.classList.toggle('great', score >= 8);
     el.dataset.tone = score >= 7 ? 'good' : score >= 5.5 ? 'meh' : 'bad';

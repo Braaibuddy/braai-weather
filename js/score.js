@@ -102,3 +102,42 @@ export function analyse(data) {
 
 export const pad = (n) => String(n).padStart(2, '0');
 export const fmtWindow = (w) => `${pad(w.start)}:00–${pad(w.end)}:00`;
+
+// Plan B for a day under 7: many people braai on gas or indoors, so suggest what suits the weather.
+// Gas grills struggle in wind, indoor braais get unbearable above 30°, and a lid-on charcoal kettle copes with both.
+export function planB(day) {
+  if (day.score == null || day.score >= 7) return null;
+  const windy = day.maxGust > 30, hot = day.temp > 30;
+  if (day.rain >= 40) return hot
+    ? 'Rain about. Braai under the stoep with a charcoal kettle, lid on.'
+    : 'Rain about. Braai under the stoep, or fire up the indoor braai.';
+  if (windy) return hot
+    ? 'Windy and too hot for indoors. A charcoal kettle with the lid on, out of the wind, will do it.'
+    : 'Too windy for an open fire. Lekker day for the indoor braai.';
+  if (hot) return 'Calm but hot. The gas grill in the shade gets it done quick.';
+  if (day.temp < 15) return 'Chilly but calm. The gas grill heats up fast, or braai indoors.';
+  return 'Hardly any wind, so the gas grill will be lekker today.';
+}
+
+// How each way of braaiing suits the day: 'yes', 'maybe' or 'no'. Same weather limits as Plan B.
+export function braaiOptions(day) {
+  const windy = day.maxGust > 30, gale = day.maxGust > 40, hot = day.temp > 30;
+  const rain = day.rain >= 40, cold = day.temp < 15;
+  const pick = (...rules) => rules.find((r) => r[0])?.[1] ?? 'yes';
+  return [
+    { key: 'gas', icon: '🔥', label: 'Gas', state: pick([gale, 'no'], [windy || rain, 'maybe']) },
+    { key: 'wood', icon: '🪵', label: 'Wood', state: pick([windy || rain, 'no'], [hot || cold || day.score < 5.5, 'maybe']) },
+    { key: 'charcoal', icon: '⚫', label: 'Charcoal', state: pick([gale, 'maybe'], [rain, 'maybe']) },
+    { key: 'indoors', icon: '🏠', label: 'Indoors', state: pick([hot, 'no'], [windy || rain || cold, 'yes'], [true, 'maybe']) },
+    { key: 'outdoors', icon: '🌳', label: 'Outdoors', state: pick([rain || gale, 'no'], [windy || hot || cold, 'maybe']) },
+  ];
+}
+
+// The single best way to braai on the day, matching the Plan B advice:
+// good day → wood fire; rain or wind → indoor braai, or a lid-on charcoal kettle when it's too hot inside; otherwise gas.
+export function bestOption(day) {
+  const windy = day.maxGust > 30, hot = day.temp > 30, rain = day.rain >= 40;
+  if (day.score >= 7) return braaiOptions(day).find((o) => o.key === 'wood').state === 'yes' ? 'wood' : 'charcoal';
+  if (rain || windy) return hot ? 'charcoal' : 'indoors';
+  return 'gas';
+}

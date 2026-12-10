@@ -1,10 +1,10 @@
-import { analyse, fmtWindow, pad, clamp } from './score.js';
+import { analyse, fmtWindow, pad, clamp, planB } from './score.js';
 import { fetchForecast, searchPlaces, reverseName } from './api.js';
 import { store } from './store.js';
 import { renderShop } from './shop.js';
 import { renderPlay, cleanupPlay } from './play.js';
 import { renderTips } from './tips.js';
-import { startIntro } from './intro.js';
+import { startIntro, optionsHTML } from './intro.js';
 import { online } from './backend.js';
 import { installCardHTML, bindInstall, onInstallChange } from './install.js';
 import { pushSupported, subscribePush, syncPush, removeThisPhone } from './push.js';
@@ -152,9 +152,16 @@ function renderWeek() {
         ${stat(I.temp, 'Temp', `${d.temp}<small>°</small>`)}
         ${stat(I.sunset, 'Sunset', hhmm(d.sunset))}
       </div>
+      ${planBHTML(d)}
     </a>`).join('');
   return `${installCardHTML('week')}${hero}<section class="week" aria-label="7 day braai forecast">${cards}</section>
     <p class="foot muted">Scores use the best 3 hours between 11:00 and an hour after sunset. Wind 40% · Sky 30% · Rain & temp 30%.</p>`;
+}
+
+// Plan B line for days under 7 (gas grill, indoor braai or lid-on charcoal, to suit the weather).
+function planBHTML(day, big = false) {
+  const tip = planB(day);
+  return tip ? `<p class="planb${big ? ' big' : ''}"><b>Plan B</b> ${esc(tip)}</p>` : '';
 }
 
 function skeleton() {
@@ -232,6 +239,7 @@ function renderDay(date) {
         <p class="hero-verdict">${day.verdict}</p>
       </div>
       ${ring(day.score, 'xl')}
+      ${optionsHTML(day, 'How to braai')}
     </section>
     <div class="stats big">
       ${stat(I.wind, 'Wind / gusts', `${day.avgWind}<small>/</small>${day.maxGust}<small> km/h</small>`, day.maxGust > 30)}
@@ -241,6 +249,7 @@ function renderDay(date) {
       ${stat(I.sunset, 'Sunset', hhmm(day.sunset))}
       ${stat('<svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="4"/><path d="M3 20h18"/></svg>', 'Golden hour', `${fmtH(ghStart)}–${hhmm(day.sunset)}`)}
     </div>
+    ${planBHTML(day, true)}
     <h2 class="section-title">Hour by hour</h2>
     <div class="legend"><span><i class="lg speed"></i>Wind</span><span><i class="lg gust"></i>Gusts</span><span><i class="lg win"></i>Best window</span><span><i class="lg gold"></i>Golden hour</span></div>
     <div class="strip-wrap">

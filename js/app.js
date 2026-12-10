@@ -4,6 +4,7 @@ import { store } from './store.js';
 import { VAPID_PUBLIC_KEY } from './config.js';
 import { renderShop } from './shop.js';
 import { renderPlay, cleanupPlay } from './play.js';
+import { startIntro } from './intro.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const view = $('#view');
@@ -64,6 +65,18 @@ function activeLoc() {
   return locs.find((l) => l.id === store.activeId()) || locs[0];
 }
 
+// Hand today's score to the opening screen (once), plus a better day this week if today is poor.
+function revealIntro() {
+  if (!intro || !state.days?.length) return;
+  const todayISO = new Date().toLocaleDateString('en-CA');
+  const today = state.days.find((d) => d.date === todayISO) || state.days[0];
+  const best = state.days.filter((d) => d.date > today.date).sort((a, b) => b.score - a.score)[0];
+  const better = today.score < 7 && best && best.score >= 7 && best.score - today.score >= 1
+    ? { name: dayName(best.date, true), score: best.score } : null;
+  intro.reveal(today, { better });
+  intro = null;
+}
+
 async function load(force = false) {
   const loc = activeLoc();
   state.loc = loc;
@@ -72,6 +85,7 @@ async function load(force = false) {
   if (cached) { state.days = analyse(cached.data); state.fetchedAt = cached.at; }
   else state.days = null;
   render();
+  revealIntro();
   const fresh = cached && Date.now() - cached.at < 20 * 6e4;
   if (fresh && !force) { setStatus(); return; }
   setStatus('Fetching the latest forecast…');
@@ -84,6 +98,7 @@ async function load(force = false) {
     state.error = cached ? null : 'Could not load the forecast. Check your connection and try again.';
   }
   setStatus(); render(); maybeLocalNotify();
+  if (intro) { revealIntro(); intro?.close(); intro = null; }
 }
 
 function setStatus(msg) {
@@ -443,5 +458,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 applyTheme();
+// Opening screen with today's rating. Skipped for quiz invite links, so friends get straight into the game.
+let intro = /^#\/(play\/room|alerts\/owner|alerts\/guest)/.test(location.hash) ? null : startIntro();
 route();
 load();

@@ -54,54 +54,54 @@ export function mood(day) {
 const LINES = {
   great: [
     ['Hey, it\'s OK: today is going to be a GREAT braai day. Can we do this? 🔥', 'Score {score}/10 in {place}. Best {window}.'],
-    ['Braai alarm! 🚨 Today scores {score}/10', 'Clear skies, gentle wind in {place}. The fire is calling, best {window}.'],
-    ['Today\'s the day. Just saying. 😎', '{score}/10 in {place}. Somebody phone the chops.'],
-    ['Cancel your plans, the braai gods have spoken 🙌', '{place} is {score}/10 today. Best window {window}.'],
-    ['Perfect braai weather has entered the chat 🔥', '{score}/10 in {place}, gusts only {gust} km/h.'],
+    ['Jislaaik! Today scores {score}/10 for a braai 🔥', 'Blue skies and hardly any wind in {place}. Best {window}.'],
+    ['Ja-nee, today\'s the day, boet 😎', '{score}/10 in {place}. Somebody phone the tjops.'],
+    ['Cancel your plans, the braai gods have spoken 🙌', '{place} is {score}/10 today. Lekker! Best {window}.'],
+    ['Perfect braai weather has entered the chat 🔥', '{score}/10 in {place}, gusts only {gust} km/h. Laat waai!'],
   ].map(([title, body]) => ({ title, body, step: 0 })).concat([
-    ['Quick reminder: charcoal, boerie, ice 🧊', 'Today in {place} is {score}/10. Best {window}. You know what to do.'],
-    ['Have you bought the meat yet? 🥩', 'Today is a {score}/10 braai day. Don\'t waste it.'],
-    ['Pro tip: invite the neighbours today 🍻', '{place} looks lekker, {score}/10, best {window}.'],
-    ['Your tongs are lonely 🥲', 'Today is {score}/10 in {place}. Give them some love.'],
+    ['Quick reminder: kole, boerie, ys 🧊', 'Today in {place} is {score}/10. Best {window}. Jy weet mos.'],
+    ['Het jy al vleis gekoop? 🥩', 'Today scores {score}/10 for a braai. Don\'t waste it, bru.'],
+    ['Pro tip: invite the neighbours for a kuier today 🍻', '{place} looks lekker: {score}/10, best {window}.'],
+    ['Your tongs are lonely, boet 🥲', 'Today is {score}/10 in {place}. Give them some love.'],
   ].map(([title, body]) => ({ title, body, step: 1 }))).concat([
-    ['Braai o\'clock? 🔥', 'Today\'s best braai time in {place}: {window}. Go go go!'],
-    ['Light it up! 🔥', '{temp}° and calm in {place}. The coals won\'t light themselves.'],
-    ['Golden hour braai incoming 🌅', 'Sunset at {sunset}. Perfect timing for the fire.'],
-    ['A {score}/10 day deserves a fire 🙌', 'Best braai time today: {window}. We believe in you.'],
+    ['Braai o\'clock? 🔥', 'Today\'s best braai time in {place}: {window}. Kom ons braai!'],
+    ['Steek die vuur aan! 🔥', '{temp}° and calm in {place}. The kole won\'t light themselves.'],
+    ['Golden hour braai incoming 🌅', 'Sunset at {sunset}. Perfect timing for the vuur.'],
+    ['{score}/10? That deserves a fire 🙌', 'Best braai time today: {window}. Ons glo in jou.'],
   ].map(([title, body]) => ({ title, body, step: 2 }))),
   good: [
     ['Hey, today looks pretty lekker for a braai 👌', '{score}/10 in {place}. Best {window}.'],
-    ['Not perfect, but very braai-able today 🔥', '{place}: {score}/10, best {window}.'],
-    ['A solid braai day. Can we do this? 💪', '{score}/10, gusts to {gust} km/h in {place}.'],
+    ['Not perfect, but very braai-able today 🔥', '{place}: {score}/10, best {window}. Sommer lekker.'],
+    ['A solid braai day. Kan ons? 💪', '{score}/10, gusts to {gust} km/h in {place}.'],
   ].map(([title, body]) => ({ title, body, step: 0 })).concat([
-    ['Thinking about chops? Same. 🥩', 'Today is {score}/10. Best time {window}.'],
-    ['Small reminder: braais make everything better 😌', '{place} is {score}/10 today.'],
-    ['Charcoal check ✅ Meat check? ⬜', 'Today scores {score}/10 in {place}.'],
+    ['Thinking about tjops? Same, bru 🥩', 'Today is {score}/10. Best time {window}.'],
+    ['Small reminder: a braai makes everything beter 😌', '{place} is {score}/10 today.'],
+    ['Kole check ✅ Vleis check? ⬜', 'Today scores {score}/10 in {place}.'],
   ].map(([title, body]) => ({ title, body, step: 1 }))).concat([
-    ['Braai check-in 🔥', 'Today\'s best braai time: {window}. Did you make a plan?'],
-    ['Evening braai? Just a thought 🌇', 'Sunset at {sunset}, {temp}° in {place}.'],
-    ['It\'s a good braai day out there 🙌', '{score}/10 in {place}. You\'ve got this.'],
+    ['Braai check-in 🔥', 'Today\'s best braai time: {window}. Het jy \'n plan gemaak?'],
+    ['Aand-braai? Just a thought 🌇', 'Sunset at {sunset}, {temp}° in {place}.'],
+    ['It\'s a lekker braai day out there 🙌', '{score}/10 in {place}. You\'ve got this, boet.'],
   ].map(([title, body]) => ({ title, body, step: 2 }))),
   windy: [
-    ['Bit of wind today, but braai masters adapt 💨🔥', 'Gusts to {gust} km/h in {place}. Find a sheltered spot.'],
-    ['The wind is showing off today 💨', 'Use the lid, braai behind a wall, and keep the faith.'],
+    ['Eish, bit of wind today, but braai masters adapt 💨🔥', 'Gusts to {gust} km/h in {place}. Find a sheltered spot.'],
+    ['Yoh, the wind is showing off today 💨', 'Use the lid, braai behind a wall, and moenie worry nie.'],
     ['Windy, but legends still braai 💪', '{place}: {score}/10. {bestTip}'],
-    ['Wind tip: build the fire smaller and closer 🔥', 'Gusts to {gust} km/h today. {bestTip}'],
-    ['Plan B: a lekker potjie in the garage? 🍲', '{bestTip}'],
+    ['Wind tip: build the vuur smaller and closer 🔥', 'Gusts to {gust} km/h today. {bestTip}'],
+    ['Plan B: \'n lekker potjie in the garage? 🍲', '{bestTip}'],
   ].map(([title, body]) => ({ title, body, step: -1 })),
   rain: [
-    ['Rainy today, so plan the next braai ☔', '{bestTip}'],
+    ['Ag nee, it\'s raining. Plan the next braai ☔', '{bestTip}'],
     ['Rain check on the braai today 🌧️', 'Perfect day to marinate something special. {bestTip}'],
-    ['Indoor day. Who\'s making the shopping list? 📝', '{bestTip}'],
+    ['Binnedag. Who\'s making the shopping list? 📝', '{bestTip}'],
     ['A braai under the stoep still counts ☔🔥', '{rain}% chance of rain in {place}. {bestTip}'],
-    ['Rain today means the next braai tastes better 😌', '{bestTip}'],
+    ['Rain today means the next braai tastes even more lekker 😌', '{bestTip}'],
   ].map(([title, body]) => ({ title, body, step: -1 })),
   meh: [
     ['Today\'s a bit meh, but a braai is never a bad idea 🔥', '{place}: {score}/10. {bestTip}'],
-    ['Not the best braai day, but we stay positive 🙌', '{bestTip}'],
+    ['Not the best braai day, but ons bly positief 🙌', '{bestTip}'],
     ['Hey, every day is a good day to plan a braai 📅', '{bestTip}'],
     ['Quick braai thought: boerie rolls are always allowed 🌭', '{place}: {score}/10 today. {bestTip}'],
-    ['Low score, high spirits 😎', '{bestTip}'],
+    ['Low score, high spirits, boet 😎', '{bestTip}'],
   ].map(([title, body]) => ({ title, body, step: -1 })),
 };
 
@@ -116,7 +116,7 @@ export function funMessage(days, place, id, n, appUrl) {
   const vars = {
     place, score: today.score.toFixed(1), window: fmtWindow(today.window), gust: today.maxGust, temp: today.temp, rain: today.rain,
     sunset: (today.sunset || '').slice(11, 16),
-    bestTip: best && best.score >= 6.5 ? `${bestName} looks better: ${best.score.toFixed(1)}/10.` : 'Better braai days are coming.',
+    bestTip: best && best.score >= 6.5 ? `${bestName} lyk beter: ${best.score.toFixed(1)}/10.` : 'Better braai days are coming, boet.',
   };
   const pool = LINES[m];
   const forStep = pool.filter((l) => l.step === n);

@@ -1,0 +1,334 @@
+// Braai Quiz: daily challenge with leaderboard, and live rooms with friends.
+import { QUESTIONS } from './quiz-data.js';
+import * as be from './backend.js';
+
+const QTIME = 15000;           // ms per question
+const DAILY_N = 10;
+const REVEAL_MS = 4000;        // how long the answer shows in a live room
+const CATS = { braai: '🔥 Braai', food: '🍽️ Food', slang: '💬 Slang', sport: '🏉 Sport', weather: '🌬️ Weather', sa: '🇿🇦 Mzansi' };
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = (n) => String(n).padStart(2, '0');
+const today = () => { const n = new Date(); return `${n.getFullYear()}-${pad(n.getMonth() + 1)}-${pad(n.getDate())}`; };
+const getName = () => localStorage.getItem('braai:name') || '';
+const setName = (n) => localStorage.setItem('braai:name', n.trim().slice(0, 20));
+const isOwner = () => localStorage.getItem('braai:owner') === '1';
+
+/* ---------- deterministic question picking ---------- */
+function rng(seedStr) {
+  let h = 1779033703 ^ seedStr.length;
+  for (let i = 0; i < seedStr.length; i++) { h = Math.imul(h ^ seedStr.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+  let a = h >>> 0;
+  return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function shuffle(arr, seed) {
+  const r = rng(seed), a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+// Same 10 questions for everyone on a given day, no repeats until the whole bank is used.
+export function dailySet(day) {
+  const dayNum = Math.floor(Date.parse(`${day}T00:00:00Z`) / 864e5);
+  const perCycle = Math.floor(QUESTIONS.length / DAILY_N);
+  const perm = shuffle(QUESTIONS.map((_, i) => i), `cycle-${Math.floor(dayNum / perCycle)}`);
+  const pos = dayNum % perCycle;
+  return perm.slice(pos * DAILY_N, pos * DAILY_N + DAILY_N);
+}
+const roomSet = (seed, n) => shuffle(QUESTIONS.map((_, i) => i), seed).slice(0, n);
+function question(idx, seed) {
+  const src = QUESTIONS[idx];
+  const order = shuffle([0, 1, 2, 3], `${seed}-${idx}`);
+  return { q: src.q, c: src.c, options: order.map((o) => src.a[o]), correct: order.indexOf(0) };
+}
+const points = (msLeft) => 50 + Math.round(50 * Math.min(1, Math.max(0, msLeft / QTIME)));
+
+/* ---------- session (timers and listeners to clean up) ---------- */
+let S = { timers: [], unsubs: [], room: null };
+export function cleanupPlay() {
+  S.timers.forEach(clearTimeout); S.timers.forEach(clearInterval);
+  S.unsubs.forEach((u) => { try { u(); } catch {} });
+  if (S.room) be.leaveRoom(S.room);
+  S = { timers: [], unsubs: [], room: null };
+}
+const later = (fn, ms) => S.timers.push(setTimeout(fn, ms));
+
+/* ---------- shared question UI ---------- */
+function questionHTML({ num, total, qd, picked, reveal, deadline, now, score, footer = '' }) {
+  const left = Math.max(0, deadline - now);
+  const cls = (i) => {
+    if (reveal) return i === qd.correct ? 'right' : i === picked ? 'wrong' : 'dim';
+    return i === picked ? 'picked' : '';
+  };
+  return `<section class="quiz">
+    <div class="qhead"><span>Question ${num}/${total}</span><span class="cat">${CATS[qd.c] || ''}</span><span>${score} pts</span></div>
+    <div class="timer${reveal || picked != null ? ' stop' : ''}"><i style="animation-duration:${QTIME}ms;animation-delay:-${QTIME - left}ms"></i></div>
+    <h2 class="qtext">${esc(qd.q)}</h2>
+    <div class="answers">${qd.options.map((o, i) => `<button class="ans ${cls(i)}" data-ans="${i}" ${picked != null || reveal ? 'disabled' : ''}><b>${'ABCD'[i]}</b><span>${esc(o)}</span></button>`).join('')}</div>
+    <div class="qfoot">${footer}</div>
+  </section>`;
+}
+
+/* ---------- home ---------- */
+export function renderPlay(view, args = []) {
+  cleanupPlay();
+  const [mode, code] = args;
+  if (mode === 'daily') return dailyQuiz(view);
+  if (mode === 'room' && code) return roomView(view, code.toUpperCase());
+  if (mode === 'join' && code) return joinView(view, code.toUpperCase());
+  return home(view);
+}
+
+function home(view) {
+  const day = today();
+  const mine = JSON.parse(localStorage.getItem(`braai:daily:${day}`) || 'null');
+  const on = be.online();
+  view.innerHTML = `
+    <h1 class="page-title">Braai Quiz</h1>
+    <section class="hero tone-flame static quiz-hero">
+      <div class="hero-text">
+        <p class="eyebrow">Daily challenge · ${new Date().toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'short' })}</p>
+        <h1>${mine ? `${mine.score} pts` : '10 questions'}</h1>
+        <p class="hero-verdict">${mine ? `${mine.correct}/10 right. New questions tomorrow.` : 'Same questions for everyone today. Faster answers score more.'}</p>
+        ${mine ? '' : '<a class="btn btn-dark" href="#/play/daily">Play today\'s quiz</a>'}
+      </div>
+      <div class="quiz-badge" aria-hidden="true">🔥</div>
+    </section>
+    ${on ? `<h2 class="section-title">Today's leaderboard</h2><ol class="board" id="board"><li class="muted pad">Loading…</li></ol>` : ''}
+    ${on ? `
+    <h2 class="section-title">Play with friends</h2>
+    <section class="card">
+      <label class="field"><span>Your name</span><input id="pName" maxlength="20" placeholder="e.g. Braai Boet" value="${esc(getName())}" autocomplete="nickname"></label>
+      <div class="row start">
+        <span class="muted">Questions</span>
+        <div class="seg" role="radiogroup" id="qCount">${[5, 8, 10].map((n) => `<button role="radio" aria-checked="${n === 8}" data-n="${n}">${n}</button>`).join('')}</div>
+      </div>
+      <button class="btn btn-fire wide" id="create">Start a game</button>
+      <div class="or"><span>or join one</span></div>
+      <form class="add" id="joinForm"><input id="joinCode" placeholder="Room code" maxlength="4" autocapitalize="characters" autocomplete="off"><button class="btn btn-fire">Join</button></form>
+      <p class="err" id="pErr"></p>
+    </section>` : (isOwner() ? `<div class="note fire">Owner note: add your Firebase config in <code>js/firebase-config.js</code> to switch on the leaderboard and live rooms (see README).</div>` : '')}
+  `;
+  if (!on) return;
+
+  be.watchLeaderboard(day, (rows) => {
+    const el = view.querySelector('#board'); if (!el) return;
+    const meId = be.me();
+    el.innerHTML = rows.length ? rows.map((r, i) => `<li class="${r.uid === meId ? 'me' : ''}"><span class="rank">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="nm">${esc(r.name)}</span><span class="sc">${r.score}</span></li>`).join('')
+      : '<li class="muted pad">No scores yet today. Be the first!</li>';
+  }).then((u) => S.unsubs.push(u)).catch(() => { const el = view.querySelector('#board'); if (el) el.innerHTML = '<li class="muted pad">Leaderboard needs a connection.</li>'; });
+
+  let n = 8;
+  view.querySelectorAll('#qCount [data-n]').forEach((b) => b.onclick = () => {
+    n = +b.dataset.n; view.querySelectorAll('#qCount [data-n]').forEach((x) => x.setAttribute('aria-checked', x === b));
+  });
+  const err = (m) => { view.querySelector('#pErr').textContent = m; };
+  const needName = () => {
+    const v = view.querySelector('#pName').value.trim();
+    if (!v) { err('Add your name first.'); view.querySelector('#pName').focus(); return null; }
+    setName(v); return v;
+  };
+  view.querySelector('#create').onclick = async (e) => {
+    const name = needName(); if (!name) return;
+    e.target.disabled = true; e.target.textContent = 'Lighting the fire…';
+    try { const code = await be.createRoom(name, n); location.hash = `#/play/room/${code}`; }
+    catch (x) { err(x.message || 'Could not start a game.'); e.target.disabled = false; e.target.textContent = 'Start a game'; }
+  };
+  view.querySelector('#joinForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const name = needName(); if (!name) return;
+    const code = view.querySelector('#joinCode').value.trim().toUpperCase();
+    if (!/^[A-Z]{4}$/.test(code)) return err('Room codes are 4 letters.');
+    try { await be.joinRoom(code, name); location.hash = `#/play/room/${code}`; }
+    catch (x) { err(x.message || 'Could not join.'); }
+  };
+}
+
+/* ---------- daily quiz ---------- */
+function dailyQuiz(view) {
+  const day = today();
+  if (localStorage.getItem(`braai:daily:${day}`)) { location.hash = '#/play'; return; }
+  const set = dailySet(day);
+  let i = 0, score = 0, correct = 0;
+
+  const show = () => {
+    const qd = question(set[i], `daily-${day}`);
+    const deadline = Date.now() + QTIME;
+    let picked = null, done = false;
+    const draw = (reveal, note = '') => {
+      view.innerHTML = questionHTML({ num: i + 1, total: set.length, qd, picked, reveal, deadline, now: Date.now(), score, footer: note });
+      view.querySelectorAll('[data-ans]').forEach((b) => b.onclick = () => finish(+b.dataset.ans));
+    };
+    const finish = (choice) => {
+      if (done) return; done = true;
+      picked = choice;
+      const ok = choice === qd.correct;
+      const pts = ok ? points(deadline - Date.now()) : 0;
+      score += pts; if (ok) correct++;
+      draw(true, ok ? `<span class="good">+${pts} · Lekker!</span>` : choice == null ? '<span class="bad">Time\'s up</span>' : '<span class="bad">Not quite</span>');
+      later(() => { i++; i < set.length ? show() : end(); }, 1600);
+    };
+    draw(false);
+    later(() => finish(null), QTIME);
+  };
+
+  const end = async () => {
+    const result = { score, correct };
+    localStorage.setItem(`braai:daily:${day}`, JSON.stringify(result));
+    view.innerHTML = `<section class="hero tone-${score >= 700 ? 'blaze' : score >= 450 ? 'flame' : 'amber'} static quiz-hero">
+        <div class="hero-text"><p class="eyebrow">Today's score</p><h1>${score} pts</h1>
+        <p class="hero-verdict">${correct}/10 right · ${correct >= 9 ? 'Braai legend!' : correct >= 7 ? 'Proper braai master' : correct >= 5 ? 'Not bad, boet' : 'Back to the tongs'}</p></div>
+        <div class="quiz-badge">${correct >= 7 ? '🏆' : '🔥'}</div></section>
+      <p class="muted center" id="sub">${be.online() ? 'Saving to the leaderboard…' : ''}</p>
+      <a class="btn btn-fire wide" href="#/play">See the leaderboard</a>`;
+    if (!be.online()) return;
+    let name = getName();
+    if (!name) { name = (prompt('Your name for the leaderboard?') || '').trim().slice(0, 20) || 'Braaier'; setName(name); }
+    try { await be.submitDaily(day, name, score, correct); view.querySelector('#sub').textContent = 'Saved to today\'s leaderboard.'; }
+    catch { const s = view.querySelector('#sub'); if (s) s.textContent = 'Could not save your score (offline or already played today).'; }
+  };
+  show();
+}
+
+/* ---------- live rooms ---------- */
+function joinView(view, code) {
+  const name = getName();
+  if (name) {
+    view.innerHTML = '<p class="empty">Joining…</p>';
+    be.joinRoom(code, name).then(() => { location.hash = `#/play/room/${code}`; })
+      .catch((e) => { view.innerHTML = `<p class="empty">${esc(e.message)}</p><a class="btn wide" href="#/play">Back</a>`; });
+    return;
+  }
+  view.innerHTML = `<h1 class="page-title">Join game ${esc(code)}</h1>
+    <section class="card"><form class="add" id="jf"><input id="jn" maxlength="20" placeholder="Your name" autocomplete="nickname"><button class="btn btn-fire">Join</button></form><p class="err" id="je"></p></section>`;
+  view.querySelector('#jf').onsubmit = async (e) => {
+    e.preventDefault();
+    const n = view.querySelector('#jn').value.trim(); if (!n) return;
+    setName(n);
+    try { await be.joinRoom(code, n); location.hash = `#/play/room/${code}`; }
+    catch (x) { view.querySelector('#je').textContent = x.message; }
+  };
+}
+
+function roomView(view, code) {
+  if (!be.online()) { view.innerHTML = '<p class="empty">Live games aren\'t switched on yet.</p>'; return; }
+  view.innerHTML = '<p class="empty">Connecting…</p>';
+  S.room = code;
+  let room = null, lastKey = '', advancing = '';
+
+  const myUid = () => be.me();
+  const players = () => Object.entries(room?.players || {}).map(([uid, p]) => ({ uid, ...p }));
+  const ranked = () => players().sort((a, b) => (b.score || 0) - (a.score || 0));
+  const meta = () => room.meta;
+  const isHost = () => meta().host === myUid();
+  const set = () => roomSet(meta().seed, meta().n);
+  const qd = () => question(set()[meta().q], meta().seed);
+  const ansKey = () => `${meta().round || 0}_${meta().q}`;
+  const answers = () => room.answers?.[ansKey()] || {};
+
+  const shareUrl = () => `${location.origin}${location.pathname}#/play/join/${code}`;
+  const share = async () => {
+    const text = `Come play Braai Quiz with me! Room ${code}`;
+    if (navigator.share) { try { await navigator.share({ title: 'Braai Quiz', text, url: shareUrl() }); return; } catch {} }
+    window.open(`https://wa.me/?text=${encodeURIComponent(`${text}: ${shareUrl()}`)}`, '_blank');
+  };
+
+  const scoreboard = (last = {}) => `<ol class="board">${ranked().map((p, i) => `<li class="${p.uid === myUid() ? 'me' : ''}${p.online === false ? ' off' : ''}">
+      <span class="rank">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="nm">${esc(p.name)}${p.uid === meta().host ? ' <small>host</small>' : ''}</span>
+      ${last[p.uid] ? `<span class="plus">+${last[p.uid]}</span>` : ''}<span class="sc">${p.score || 0}</span></li>`).join('')}</ol>`;
+
+  // Host: score the current question once everyone online has answered or time is up.
+  const hostTick = () => {
+    if (!room || !isHost() || meta().status !== 'q') return;
+    const key = `score-${ansKey()}`;
+    if (advancing === key) return;
+    const deadline = (meta().qAt || 0) + QTIME;
+    const onlinePlayers = players().filter((p) => p.online !== false);
+    const a = answers();
+    const allIn = onlinePlayers.every((p) => a[p.uid]);
+    if (!allIn && be.serverNow() < deadline + 400) return;
+    advancing = key;
+    const right = qd().correct, totals = {}, last = {};
+    for (const p of players()) {
+      const ans = a[p.uid];
+      const pts = ans && ans.i === right ? points(deadline - ans.at) : 0;
+      totals[p.uid] = (p.score || 0) + pts; if (pts) last[p.uid] = pts;
+    }
+    be.setScores(code, totals).then(() => be.setStage(code, { status: 'reveal', last }));
+  };
+  const hostNext = () => {
+    const key = `next-${ansKey()}`;
+    if (advancing === key) return;
+    advancing = key;
+    later(() => {
+      if (!room || meta().status !== 'reveal') return;
+      const nq = meta().q + 1;
+      be.setStage(code, nq < meta().n ? { status: 'q', q: nq, qAt: 'now', last: null } : { status: 'end', last: null });
+    }, REVEAL_MS);
+  };
+
+  const draw = () => {
+    const m = meta(), me = myUid();
+    if (m.status === 'lobby') {
+      view.innerHTML = `<section class="lobby">
+          <p class="eyebrow">Room code</p><div class="code">${code}</div>
+          <button class="btn btn-fire" id="share">Invite friends</button>
+          <p class="muted center">Friends open Braai Weather → Play → enter <b>${code}</b>, or tap your invite link.</p>
+        </section>
+        <h2 class="section-title">At the fire (${players().filter((p) => p.online !== false).length})</h2>
+        ${scoreboard()}
+        ${isHost() ? `<button class="btn btn-fire wide" id="start">Start · ${m.n} questions</button>` : '<p class="muted center">Waiting for the host to start…</p>'}
+        <a class="btn ghost wide" href="#/play">Leave</a>`;
+      view.querySelector('#share').onclick = share;
+      const st = view.querySelector('#start');
+      if (st) st.onclick = () => { st.disabled = true; be.setStage(code, { status: 'q', q: 0, qAt: 'now' }); };
+    } else if (m.status === 'q' || m.status === 'reveal') {
+      const reveal = m.status === 'reveal';
+      const mineA = answers()[me];
+      const inCount = Object.keys(answers()).length, total = players().filter((p) => p.online !== false).length;
+      const myScore = players().find((p) => p.uid === me)?.score || 0;
+      const footer = reveal
+        ? (m.last?.[me] ? `<span class="good">+${m.last[me]} · Lekker!</span>` : `<span class="bad">${mineA ? 'Not quite' : 'Too slow'}</span>`) + scoreboard(m.last || {})
+        : `<span class="muted">${inCount}/${total} answered</span>`;
+      view.innerHTML = questionHTML({ num: m.q + 1, total: m.n, qd: qd(), picked: mineA ? mineA.i : null, reveal, deadline: (m.qAt || be.serverNow()) + QTIME, now: be.serverNow(), score: myScore, footer });
+      view.querySelectorAll('[data-ans]').forEach((b) => b.onclick = () => {
+        view.querySelectorAll('[data-ans]').forEach((x) => { x.disabled = true; });
+        b.classList.add('picked');
+        be.answer(code, ansKey(), +b.dataset.ans).catch(() => {});
+      });
+      if (reveal && isHost()) hostNext();
+    } else if (m.status === 'end') {
+      const r = ranked();
+      view.innerHTML = `<section class="podium">
+          <p class="eyebrow">Final scores</p>
+          <div class="winner">🏆 ${esc(r[0]?.name || '')}</div>
+          <p class="muted">${r[0]?.score || 0} pts · ${r[0]?.uid === me ? 'that\'s you, braai legend!' : 'braai legend of the day'}</p>
+        </section>
+        ${scoreboard()}
+        ${isHost() ? '<button class="btn btn-fire wide" id="again">Play again</button>' : '<p class="muted center">The host can start another round.</p>'}
+        <a class="btn ghost wide" href="#/play">Leave</a>`;
+      const again = view.querySelector('#again');
+      if (again) again.onclick = async () => {
+        again.disabled = true;
+        const zero = Object.fromEntries(players().map((p) => [p.uid, 0]));
+        await be.setScores(code, zero);
+        be.setStage(code, { status: 'lobby', q: -1, round: (m.round || 0) + 1, seed: `${code}-${Date.now()}`, last: null });
+      };
+    }
+  };
+
+  be.connect().then(async () => {
+    // Re-join quietly in case the page was reloaded.
+    if (getName()) await be.joinRoom(code, getName()).catch(() => {});
+    const unsub = await be.watchRoom(code, (r) => {
+      if (!r || !r.meta) { view.innerHTML = '<p class="empty">This game has ended.</p><a class="btn wide" href="#/play">Back</a>'; return; }
+      room = r;
+      const m = r.meta;
+      // Only redraw when something visible changes (not on every heartbeat).
+      const key = JSON.stringify([m.status, m.q, m.round, m.last, Object.keys(answers()).length, players().map((p) => [p.uid, p.score, p.online, p.name])]);
+      if (key !== lastKey) { lastKey = key; draw(); }
+      hostTick();
+    });
+    S.unsubs.push(unsub);
+    S.timers.push(setInterval(hostTick, 500));
+  }).catch(() => { view.innerHTML = '<p class="empty">Could not connect. Check your connection.</p><a class="btn wide" href="#/play">Back</a>'; });
+}

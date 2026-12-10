@@ -9,6 +9,7 @@ Plain HTML/CSS/JS, no build step, no API keys. Forecast from [Open-Meteo](https:
 - **Day view**: hour-by-hour strip with a wind/gust chart, a sky tile (blue vs cloud), sun brightness, wind direction, rain, temperature and hourly score. Best window and golden hour (the last hour before sunset) are marked.
 - **Locations**: search any town or suburb, use GPS, save several and switch. Default: Observatory, Cape Town.
 - **Shopping list**: braai baskets (Classic, Chicken, Wors & rolls, Fire kit), quick-add items, your own items, tick off. Links to Checkers, Pick n Pay, Woolworths and SPAR specials, and Grocify.
+- **Braai Quiz** (Play tab): a daily 10-question challenge with a leaderboard, and live rooms where friends join with a 4-letter code and play the same questions at the same time.
 - **Notifications**: today's score each morning plus a heads-up 1–2 days before a great braai day.
 - **Offline**: the app and the last forecast for each place are cached.
 - Dark and light themes (follows your phone, or pick one under Alerts).
@@ -113,6 +114,26 @@ Good to know:
 
 If you don't want to deal with home screen installs or push codes, install the free **ntfy** app ([iOS](https://apps.apple.com/app/ntfy/id1625396347) / [Android](https://play.google.com/store/apps/details?id=io.heckel.ntfy)), subscribe to a hard-to-guess topic name such as `braai-7f3k2q`, and add that name as the `NTFY_TOPIC` secret. The same GitHub job posts there too. ntfy topics are public to anyone who guesses the name, so don't use something obvious.
 
+## Braai Quiz: leaderboard and live rooms (Firebase, free)
+
+The daily quiz works solo out of the box. The leaderboard and live rooms need a small online database. They use Google Firebase on the free Spark plan, which never sleeps or bills you.
+
+1. Go to https://console.firebase.google.com → **Create a project** (e.g. `braai-weather`). Google Analytics is not needed.
+2. **Build → Authentication → Get started → Sign-in method → Anonymous → Enable → Save.** Players get an invisible anonymous login; no accounts or emails.
+3. **Build → Realtime Database → Create database** → pick a location (e.g. Belgium `europe-west1`) → **Start in locked mode**.
+4. In the database, open the **Rules** tab, replace everything with the contents of [`database.rules.json`](database.rules.json), and **Publish**.
+5. **Project settings (gear) → Your apps → Web (`</>`)** → nickname `braai` → **Register app**. Copy the `firebaseConfig = { ... }` object.
+6. Paste it into [`js/firebase-config.js`](js/firebase-config.js) (`export const FIREBASE_CONFIG = { ...the object... };`), commit and push. The deploy workflow puts it on your site.
+7. **Authentication → Settings → Authorized domains → Add domain**: `www.pierrejaakphotgraphy.co.za` (and `pierrejaakphotgraphy.co.za`).
+
+The config values are public by design. The rules decide what anyone can do: one daily score per player, scores capped, room fields only writable by the room's host, and each player can only answer once per question.
+
+How it plays:
+- **Daily challenge**: the same 10 questions for everyone each day (no repeats until the bank of ~110 questions is used up). Each question has 15 seconds: 50 points for a right answer, plus up to 50 more for speed. Max 1000.
+- **Live room**: tap **Start a game**, then share the code or invite link (WhatsApp share). The host taps **Start**. The game moves on when everyone has answered or time runs out, shows the answer and scores, then the next question. **Play again** keeps everyone in the same room.
+
+Add or change questions in [`js/quiz-data.js`](js/quiz-data.js) (the first answer is always the right one; answers are shuffled when shown).
+
 ## Files
 
 ```
@@ -122,6 +143,11 @@ js/app.js               views, routing, locations, notifications
 js/score.js             braai score engine (shared with the push job)
 js/api.js               Open-Meteo forecast + geocoding
 js/shop.js              shopping list
+js/play.js              Braai Quiz: daily challenge, leaderboard, live rooms
+js/quiz-data.js         quiz questions
+js/backend.js           Firebase (loaded only when configured)
+js/firebase-config.js   your Firebase web config
+database.rules.json     Firebase database security rules
 js/store.js             localStorage
 js/config.js            default location + public push key
 sw.js                   service worker (offline + push)

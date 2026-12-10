@@ -3,6 +3,7 @@ import { fetchForecast, searchPlaces, reverseName } from './api.js';
 import { store } from './store.js';
 import { VAPID_PUBLIC_KEY } from './config.js';
 import { renderShop } from './shop.js';
+import { renderPlay, cleanupPlay } from './play.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const view = $('#view');
@@ -413,15 +414,21 @@ $('#gpsBtn').onclick = () => {
 
 /* ---------- routing ---------- */
 async function route() {
-  const [, tab = 'week', arg] = (location.hash || '#/week').split('/');
+  const [, tab = 'week', arg, arg2] = (location.hash || '#/week').split('/');
+  cleanupPlay();
   document.querySelectorAll('.tabs a').forEach((a) => a.classList.toggle('on', a.dataset.tab === tab));
   if (tab === 'day') view.innerHTML = renderDay(arg || todayStr());
   else if (tab === 'shop') renderShop(view);
+  else if (tab === 'play') renderPlay(view, [arg, arg2]);
   else if (tab === 'alerts') { view.innerHTML = await renderAlerts(arg); bindAlerts(); }
   else view.innerHTML = renderWeek();
   if (tab === 'day') { const w = $('.hr.win', view); w?.scrollIntoView({ inline: 'center', block: 'nearest' }); window.scrollTo(0, 0); }
 }
-function render() { route(); }
+// Forecast updates only redraw the forecast screens (never interrupt a quiz or the shopping list).
+function render() {
+  const tab = (location.hash || '#/week').split('/')[1] || 'week';
+  if (tab === 'week' || tab === 'day') route();
+}
 window.addEventListener('hashchange', () => { route(); window.scrollTo({ top: 0 }); });
 
 function applyTheme() {
@@ -436,4 +443,5 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) load
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 applyTheme();
+route();
 load();

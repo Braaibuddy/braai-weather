@@ -129,7 +129,7 @@ The daily quiz works solo out of the box. The leaderboard and live rooms need a 
 The config values are public by design. The rules decide what anyone can do: one daily score per player, scores capped, room fields only writable by the room's host, and each player can only answer once per question.
 
 How it plays:
-- **Daily challenge**: the same 10 questions for everyone each day (no repeats until the bank of ~110 questions is used up). Each question has 15 seconds: 50 points for a right answer, plus up to 50 more for speed. Max 1000.
+- **Daily challenge**: the same 10 questions for everyone each day (no repeats until the bank of 106 questions is used up). Each question has 15 seconds: 50 points for a right answer, plus up to 50 more for speed. Max 1000.
 - **Live room**: tap **Start a game**, then share the code or invite link (WhatsApp share). The host taps **Start**. The game moves on when everyone has answered or time runs out, shows the answer and scores, then the next question. **Play again** keeps everyone in the same room.
 
 Add or change questions in [`js/quiz-data.js`](js/quiz-data.js) (the first answer is always the right one; answers are shuffled when shown).

@@ -1,6 +1,6 @@
 {
-  "name": "Braai Weather",
-  "short_name": "Braai",
+  "name": "Braaicast",
+  "short_name": "Braaicast",
   "description": "The best days and times this week to braai, with a focus on wind.",
   "start_url": "./#/week",
   "scope": "./",

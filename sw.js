@@ -1,5 +1,5 @@
-// Braai Weather service worker: offline app shell, cached forecasts, push notifications.
-const VERSION = 'v4';
+// Braaicast service worker: offline app shell, cached forecasts, push notifications.
+const VERSION = 'v5';
 const SHELL = `braai-shell-${VERSION}`;
 const RUNTIME = 'braai-runtime';
 const ASSETS = [
@@ -46,8 +46,8 @@ self.addEventListener('fetch', (e) => {
 
 self.addEventListener('push', (e) => {
   let d = {};
-  try { d = e.data ? e.data.json() : {}; } catch { d = { title: 'Braai Weather', body: e.data?.text() }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Braai Weather', {
+  try { d = e.data ? e.data.json() : {}; } catch { d = { title: 'Braaicast', body: e.data?.text() }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Braaicast', {
     body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/badge.png',
     tag: d.tag || 'braai', data: { url: d.url || './#/week' },
   }));

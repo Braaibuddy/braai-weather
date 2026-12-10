@@ -256,7 +256,7 @@ async function renderAlerts(arg) {
     try { sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); } catch {}
   }
   const iosHint = isIOS() && !standalone()
-    ? `<div class="note fire">On iPhone, notifications only work once Braai Weather is on your home screen. Tap <b>Share</b> → <b>Add to Home Screen</b>, open it from there, then come back here.</div>` : '';
+    ? `<div class="note fire">On iPhone, notifications only work once Braaicast is on your home screen. Tap <b>Share</b> → <b>Add to Home Screen</b>, open it from there, then come back here.</div>` : '';
   const permLabel = { granted: 'On', denied: 'Blocked in browser settings', default: 'Off', unsupported: 'Not supported here' }[perm];
   return `
     <h1 class="page-title">Alerts</h1>

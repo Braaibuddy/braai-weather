@@ -1,4 +1,4 @@
-# Braai Weather: settings for this folder only (Apache / LiteSpeed hosting).
+# Braaicast: settings for this folder only (Apache / LiteSpeed hosting).
 # Serve the app's own index.html, and keep WordPress rewrites out of this folder.
 DirectoryIndex index.html
 <IfModule mod_rewrite.c>

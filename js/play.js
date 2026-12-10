@@ -272,7 +272,7 @@ function roomView(view, code) {
       view.innerHTML = `<section class="lobby">
           <p class="eyebrow">Room code</p><div class="code">${code}</div>
           <button class="btn btn-fire" id="share">Invite friends</button>
-          <p class="muted center">Friends open Braai Weather → Play → enter <b>${code}</b>, or tap your invite link.</p>
+          <p class="muted center">Friends open Braaicast → Play → enter <b>${code}</b>, or tap your invite link.</p>
         </section>
         <h2 class="section-title">At the fire (${players().filter((p) => p.online !== false).length})</h2>
         ${scoreboard()}

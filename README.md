@@ -1,4 +1,4 @@
-# 🔥 Braai Weather
+# 🔥 Braaicast
 
 A mobile-first PWA that tells you the best days and times this week to braai, with the focus on wind.
 Plain HTML/CSS/JS, no build step, no API keys. Forecast from [Open-Meteo](https://open-meteo.com/).

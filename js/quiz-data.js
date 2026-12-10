@@ -30,8 +30,8 @@ export const QUESTIONS = [
   { c: 'braai', q: 'Karoo lamb is famous for its flavour because the sheep graze on…', a: ['Karoo bushes and herbs', 'Seaweed', 'Maize', 'Citrus peels'] },
   { c: 'braai', q: 'A mielie on the braai is…', a: ['Corn on the cob', 'A sweet potato', 'A green pepper', 'A gem squash'] },
   { c: 'braai', q: 'What is in "monkey gland sauce"?', a: ['Tomato, chutney and Worcestershire sauce', 'Banana and cream', 'Peanuts and coconut', 'Mango and lime'] },
-  { c: 'braai', q: 'In Braai Weather, how much of the score is about wind?', a: ['40%', '10%', '25%', '75%'] },
-  { c: 'braai', q: 'In Braai Weather, golden hour is…', a: ['The last hour before sunset', 'Noon', 'The first hour after sunrise', 'When the first beer opens'] },
+  { c: 'braai', q: 'In Braaicast, how much of the score is about wind?', a: ['40%', '10%', '25%', '75%'] },
+  { c: 'braai', q: 'In Braaicast, golden hour is…', a: ['The last hour before sunset', 'Noon', 'The first hour after sunrise', 'When the first beer opens'] },
 
   // ---- Food ----
   { c: 'food', q: 'Pap is made from…', a: ['Maize meal', 'Wheat flour', 'Rice', 'Oats'] },

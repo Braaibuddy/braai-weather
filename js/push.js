@@ -29,8 +29,9 @@ async function idFor(endpoint) {
   return [...new Uint8Array(h)].slice(0, 10).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-// Save (or refresh) this phone's morning alert. Skips the write when nothing changed.
-export async function syncPush(loc, threshold) {
+// Save (or refresh) this phone's alerts: settings.pushDaily (08:00 score) and settings.pushFun
+// (three fun messages a day). Skips the write when nothing changed.
+export async function syncPush(loc, settings) {
   if (!be.online() || !pushSupported() || Notification.permission !== 'granted' || !loc) return false;
   const acct = await be.currentAccount();
   if (!acct) return false;
@@ -38,7 +39,8 @@ export async function syncPush(loc, threshold) {
   const data = {
     sub: { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } },
     lat: Math.round(loc.lat * 1000) / 1000, lon: Math.round(loc.lon * 1000) / 1000,
-    place: String(loc.name || 'Your place').slice(0, 60), threshold: +threshold || 8,
+    place: String(loc.name || 'Your place').slice(0, 60), threshold: +settings.threshold || 8,
+    daily: settings.pushDaily !== false, fun: settings.pushFun !== false,
   };
   const key = `${acct.uid}|${JSON.stringify(data)}`;
   if (localStorage.getItem(SYNCED) === key) return true;

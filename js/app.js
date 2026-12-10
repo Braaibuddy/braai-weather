@@ -282,7 +282,8 @@ async function renderAlerts(arg) {
         ${perm !== 'granted' && perm !== 'unsupported' && perm !== 'denied' ? '<button class="btn btn-fire" id="enableN">Turn on</button>' : ''}
         ${perm === 'granted' ? '<button class="btn" id="testN">Test</button>' : ''}
       </div>
-      ${perm === 'granted' && pushOK && online() ? `<label class="toggle"><input type="checkbox" id="pushDaily" ${s.pushDaily !== false ? 'checked' : ''}><span>Morning braai alert at 08:00, even when Braaicast is closed (for ${esc(state.loc?.name || 'your place')})</span></label>` : ''}
+      ${perm === 'granted' && pushOK && online() ? `<label class="toggle"><input type="checkbox" id="pushDaily" data-push ${s.pushDaily !== false ? 'checked' : ''}><span>Morning braai alert at 08:00, even when Braaicast is closed (for ${esc(state.loc?.name || 'your place')})</span></label>
+      <label class="toggle"><input type="checkbox" id="pushFun" data-push ${s.pushFun !== false ? 'checked' : ''}><span>Fun braai messages: 3 a day at random times between 10:00 and 18:00 🔥</span></label>` : ''}
       <label class="toggle"><input type="checkbox" id="localDaily" ${s.localDaily ? 'checked' : ''}><span>Show today's score when I open the app (once a day)</span></label>
       <label class="range">Great-day reminder threshold <b id="thrV">${s.threshold.toFixed(1)}</b>
         <input type="range" id="thr" min="6" max="9.5" step="0.5" value="${s.threshold}"></label>
@@ -317,7 +318,7 @@ function bindAlerts() {
   const save = (patch) => store.setSettings({ ...store.settings(), ...patch });
   $('#enableN')?.addEventListener('click', async () => {
     const p = await Notification.requestPermission();
-    if (p === 'granted') { save({ pushDaily: true }); await subscribePush().catch(() => {}); await syncPush(state.loc, store.settings().threshold).catch(() => {}); maybeLocalNotify(true); }
+    if (p === 'granted') { save({ pushDaily: true, pushFun: true }); await subscribePush().catch(() => {}); await syncPush(state.loc, store.settings()).catch(() => {}); maybeLocalNotify(true); }
     route();
   });
   $('#testN')?.addEventListener('click', () => maybeLocalNotify(true));
@@ -338,13 +339,15 @@ function bindAlerts() {
   $('#localDaily').onchange = (e) => save({ localDaily: e.target.checked });
   $('#thr').oninput = (e) => { $('#thrV').textContent = (+e.target.value).toFixed(1); save({ threshold: +e.target.value }); };
   $('#thr').onchange = () => morningSync();
-  $('#pushDaily')?.addEventListener('change', async (e) => {
-    const on = e.target.checked; e.target.disabled = true;
-    save({ pushDaily: on });
-    try { if (on) await syncPush(state.loc, store.settings().threshold); else await removeThisPhone(); }
-    catch { save({ pushDaily: !on }); e.target.checked = !on; alert('Could not change the morning alert. Check your connection and try again.'); }
+  // Morning alert and fun messages: the phone stays saved while either is on.
+  document.querySelectorAll('[data-push]').forEach((box) => box.addEventListener('change', async (e) => {
+    const key = e.target.id, on = e.target.checked; e.target.disabled = true;
+    save({ [key]: on });
+    const s2 = store.settings();
+    try { if (s2.pushDaily !== false || s2.pushFun !== false) await syncPush(state.loc, s2); else await removeThisPhone(); }
+    catch { save({ [key]: !on }); e.target.checked = !on; alert('Could not change your alerts. Check your connection and try again.'); }
     e.target.disabled = false;
-  });
+  }));
   document.querySelectorAll('[data-theme-set]').forEach((b) => b.onclick = () => { save({ theme: b.dataset.themeSet }); applyTheme(); route(); });
   void s;
   bindAccount((why) => signedOut(why));
@@ -360,7 +363,7 @@ function signedOut(why) {
 // Keep this phone's morning alert in step with the place and setting it's for.
 function morningSync() {
   const s = store.settings();
-  if (s.pushDaily !== false && state.loc) syncPush(state.loc, s.threshold).catch(() => {});
+  if ((s.pushDaily !== false || s.pushFun !== false) && state.loc) syncPush(state.loc, s).catch(() => {});
 }
 
 // Local notification with today's score: shown when the app opens, at most once a day.

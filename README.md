@@ -89,6 +89,8 @@ Two kinds of notification are built in:
 1. **In-app (no setup)**: when you open the app, it shows today's score once a day. It only fires when you open the app.
 2. **Real daily push for every player (free)**: a GitHub Actions job ([`.github/workflows/notify.yml`](.github/workflows/notify.yml)) runs every morning at **08:00 SAST**. When a signed-in player taps **Turn on** under Alerts on the **Me** tab, the app saves that phone's push address, its place and great-day setting in Firebase (`push/{uid}/{phone}`). The job reads them all, fetches each place's forecast once, scores it with the same code as the app, and sends Web Push to every phone. It runs even when the app is closed. Players can switch it off with "Morning braai alert" on the Me tab; signing out or deleting the account removes the phone too, and phones that drop the alert are removed automatically.
 
+3. **Fun braai messages (same setup)**: a second job ([`.github/workflows/fun.yml`](.github/workflows/fun.yml)) runs every half hour from 10:07 to 17:37 SAST. Each phone gets three of those half hours a day, picked at random (at least an hour apart, different every day), with a cheerful message worded for that day's weather: hype on great days, wind tips on windy days, "plan the next braai" on rainy or poor days. The messages live in [`scripts/fun.mjs`](scripts/fun.mjs). Players switch them off with "Fun braai messages" on the Me tab. To try it: **Actions → Fun braai messages → Run workflow**, type `test`, and every phone gets one message now.
+
 ### Set up the daily push
 
 1. On GitHub, open the repo's **Settings → Secrets and variables → Actions** and add these **secrets**:
@@ -152,7 +154,8 @@ js/play.js              Braai Quiz: daily challenge, leaderboard, live rooms
 js/quiz-data.js         quiz questions
 js/backend.js           Firebase (loaded only when configured)
 js/account.js           sign-up screen, account card (change name, sign out, delete account), privacy note
-js/push.js              saves this phone's morning alert (push address, place, setting) in Firebase
+js/push.js              saves this phone's alerts (push address, place, morning/fun settings) in Firebase
+scripts/fun.mjs         fun braai messages: the wording, and each phone's three random times a day
 js/install.js           "Put Braaicast on your home screen" card (iPhone steps, Android install button)
 js/firebase-config.js   your Firebase web config
 database.rules.json     Firebase database security rules

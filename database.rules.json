@@ -100,6 +100,12 @@
           "at": {
             ".validate": "newData.val() === now"
           },
+          "daily": {
+            ".validate": "newData.isBoolean()"
+          },
+          "fun": {
+            ".validate": "newData.isBoolean()"
+          },
           "$other": {
             ".validate": false
           }

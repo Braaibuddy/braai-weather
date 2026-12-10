@@ -1,6 +1,8 @@
-// Daily braai push, run by GitHub Actions (.github/workflows/notify.yml).
-// Sends today's score, plus a heads-up 1-2 days before a great braai day, to every phone that turned
-// on the morning alert in the app (saved in Firebase under push/{uid}/{phone}), each for its own place.
+// Braai push, run by GitHub Actions.
+// MODE=morning (notify.yml, 08:00): today's score, plus a heads-up 1-2 days before a great braai day.
+// MODE=fun (fun.yml, every half hour 10:00-17:30): three fun braai messages a day per phone, at random times.
+// Sent to every phone that turned on alerts in the app (saved in Firebase under push/{uid}/{phone}),
+// each for its own place. Players choose morning (daily) and fun messages separately.
 // Env: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, FIREBASE_SERVICE_ACCOUNT (service account JSON),
 //      APP_URL, and optionally PUSH_SUBSCRIPTIONS (extra push codes, JSON object or array) with
 //      BRAAI_LAT, BRAAI_LON, BRAAI_PLACE, GREAT_THRESHOLD for those, and NTFY_TOPIC.
@@ -8,8 +10,16 @@ import webpush from 'web-push';
 import { analyse, fmtWindow } from '../js/score.js';
 import { forecastUrl } from '../js/api.js';
 import { FIREBASE_CONFIG } from '../js/firebase-config.js';
+import { slotFor, planFor, funMessage } from './fun.mjs';
 
 const env = process.env;
+const FUN = env.MODE === 'fun';
+// Fun mode: which half-hour slot this run is for. Outside 10:00-18:00 SAST there's nothing to do.
+// FUN_SLOT (manual runs only): a slot number to pretend it's that time, or 'test' to send everyone one message now.
+const TEST = env.FUN_SLOT === 'test';
+const slot = FUN ? (TEST ? 0 : env.FUN_SLOT ? +env.FUN_SLOT : slotFor()) : -1;
+if (FUN && slot < 0) { console.log('Outside the fun-message hours: nothing to send.'); process.exit(0); }
+const todaySAST = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);
 const appUrl = (env.APP_URL || 'https://www.braaicast.co.za/').replace(/#.*$/, '');
 const fallback = {
   lat: +(env.BRAAI_LAT || -33.938), lon: +(env.BRAAI_LON || 18.472),
@@ -65,17 +75,19 @@ if (env.FIREBASE_SERVICE_ACCOUNT) {
   const all = (await db.ref('push').get()).val() || {};
   for (const [uid, phones] of Object.entries(all)) {
     for (const [id, p] of Object.entries(phones || {})) {
-      if (p?.sub?.endpoint) targets.push({ sub: p.sub, lat: +p.lat, lon: +p.lon, place: p.place || 'Your place', threshold: +p.threshold || 8, path: `push/${uid}/${id}` });
+      if (!p?.sub?.endpoint) continue;
+      if (FUN ? p.fun === false : p.daily === false) continue;
+      targets.push({ id, sub: p.sub, lat: +p.lat, lon: +p.lon, place: p.place || 'Your place', threshold: +p.threshold || 8, path: `push/${uid}/${id}` });
     }
   }
-  console.log(`${targets.length} phone(s) with the morning alert on.`);
+  console.log(`${targets.length} phone(s) with ${FUN ? 'fun messages' : 'the morning alert'} on.`);
 } else console.log('FIREBASE_SERVICE_ACCOUNT not set: only sending to PUSH_SUBSCRIPTIONS.');
 
 if (env.PUSH_SUBSCRIPTIONS) {
   const parsed = JSON.parse(env.PUSH_SUBSCRIPTIONS);
   const known = new Set(targets.map((t) => t.sub.endpoint));
   for (const sub of Array.isArray(parsed) ? parsed : [parsed]) {
-    if (sub?.endpoint && !known.has(sub.endpoint)) targets.push({ sub, ...fallback });
+    if (sub?.endpoint && !known.has(sub.endpoint)) targets.push({ id: sub.endpoint, sub, ...fallback });
   }
 }
 
@@ -85,7 +97,12 @@ if (targets.length) {
   webpush.setVapidDetails(env.VAPID_SUBJECT || 'mailto:braai@example.com', env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
   for (const t of targets) {
     let msgs;
-    try { msgs = messagesFor(await forecastFor(t.lat, t.lon), t.place, t.threshold); }
+    const n = FUN && !TEST ? planFor(t.id, todaySAST).indexOf(slot) : 0;
+    if (n < 0) continue;   // not one of this phone's three times today
+    try {
+      const days = await forecastFor(t.lat, t.lon);
+      msgs = FUN ? [funMessage(days, t.place, t.id, n, appUrl)].filter(Boolean) : messagesFor(days, t.place, t.threshold);
+    }
     catch (e) { console.error(e.message); failed++; continue; }
     for (const m of msgs) {
       try { await webpush.sendNotification(t.sub, JSON.stringify(m), { TTL: 6 * 3600, urgency: 'high' }); sent++; }
@@ -105,7 +122,7 @@ if (targets.length) {
 console.log(`Sent ${sent} alert(s). Removed ${gone} expired phone(s). ${failed} failed.`);
 
 // Optional: ntfy.sh (free app for iOS/Android, no account), for the BRAAI_* place.
-if (env.NTFY_TOPIC) {
+if (env.NTFY_TOPIC && !FUN) {
   for (const m of messagesFor(await forecastFor(fallback.lat, fallback.lon), fallback.place, fallback.threshold)) {
     await fetch(`https://ntfy.sh/${encodeURIComponent(env.NTFY_TOPIC)}`, {
       method: 'POST', body: m.body, headers: { Title: m.title.replace(/[^\x20-\x7E]/g, '').trim(), Tags: 'fire', Click: m.url },
@@ -113,5 +130,6 @@ if (env.NTFY_TOPIC) {
   }
   console.log('ntfy sent');
 }
+if (FUN) console.log(TEST ? 'Test run: one fun message to every phone.' : `Fun slot ${slot} (${['10:07','10:37','11:07','11:37','12:07','12:37','13:07','13:37','14:07','14:37','15:07','15:37','16:07','16:37','17:07','17:37'][slot]} SAST).`);
 if (!targets.length && !env.NTFY_TOPIC) console.log('Nobody to send to yet.');
 if (db) await (await import('firebase-admin/app')).getApp().delete();

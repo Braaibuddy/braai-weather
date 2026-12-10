@@ -1,0 +1,36 @@
+name: Fun braai messages
+
+on:
+  schedule:
+    # Every half hour, 10:07-17:37 SAST (08:07-15:37 UTC). Each phone gets 3 of these slots a day, picked at random.
+    - cron: '7,37 8-15 * * *'
+  workflow_dispatch:      # "Run workflow" button for testing
+    inputs:
+      slot:
+        description: "Type test to send every phone one fun message now (or a slot 0-15 to pretend it's that half hour)."
+        required: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm run notify
+        env:
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+          PUSH_SUBSCRIPTIONS: ${{ secrets.PUSH_SUBSCRIPTIONS }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          BRAAI_LAT: ${{ vars.BRAAI_LAT }}
+          BRAAI_LON: ${{ vars.BRAAI_LON }}
+          BRAAI_PLACE: ${{ vars.BRAAI_PLACE }}
+          GREAT_THRESHOLD: ${{ vars.GREAT_THRESHOLD }}
+          APP_URL: ${{ vars.APP_URL }}
+          MODE: fun
+          FUN_SLOT: ${{ inputs.slot }}

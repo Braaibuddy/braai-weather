@@ -46,7 +46,7 @@ export function privacyHTML() {
       <li>Your <b>quiz scores</b>, and the scores and answers in live games you join.</li>
     </ul>
     <h3>Morning alerts</h3>
-    <p>If you turn on alerts, we also keep your phone's alert address (made by your browser, not your number), the place you get the forecast for, and your great-day setting, so we can send the morning braai alert. Turning the morning alert off, signing out or deleting your account removes them.</p>
+    <p>If you turn on alerts, we also keep your phone's alert address (made by your browser, not your number), the place you get the forecast for, and your alert settings, so we can send the morning braai alert and fun braai messages. Turning both off, signing out or deleting your account removes them.</p>
     <h3>Why</h3>
     <p>To run your account, the daily quiz (one go per person per day), live games and morning alerts. That's it: no ads, and we don't sell or share your details.</p>
     <h3>Who can see it</h3>

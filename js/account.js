@@ -173,8 +173,8 @@ const LINK_ERR = {
 };
 export function handleEmailLink() {
   const q = new URLSearchParams(location.search);
-  const mode = q.get('mode'), code = q.get('oobCode');
-  if (!mode || !code) return false;
+  const mode = q.get('mode'), code = q.get('oobCode'), done = q.get('done');
+  if (!(mode && code) && !['verifyEmail', 'resetPassword'].includes(done)) return false;
   const html = document.documentElement;
   html.classList.remove('intro-pending');
   html.classList.add('gate-open');
@@ -200,7 +200,11 @@ export function handleEmailLink() {
 
   (async () => {
     try {
-      if (mode === 'verifyEmail') {
+      if (!code) {
+        // Firebase's page already did the work and sent them on here.
+        if (done === 'verifyEmail') show('Email verified', 'You\'re all set to braai.');
+        else show('Password changed', 'Sign in with your new password.');
+      } else if (mode === 'verifyEmail') {
         const { email } = await be.useEmailLink(mode, code);
         show('Email verified', `${email ? `<b>${esc(email)}</b> is confirmed. ` : ''}You're all set to braai.`);
       } else if (mode === 'resetPassword') {

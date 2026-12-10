@@ -91,6 +91,10 @@ export async function signInGoogle() {
   await auth.signInWithPopup(a, p);
 }
 
+// Emails send people back to Braaicast: either straight here with the code (we finish it),
+// or, after Firebase's own page, to ?done=… so we can say what happened.
+const backTo = (mode) => ({ url: `${location.origin}${location.pathname}?done=${mode}`, handleCodeInApp: true });
+
 export async function signUpEmail(email, pw) {
   const { a, auth } = await load();
   const cur = a.currentUser;
@@ -98,7 +102,7 @@ export async function signUpEmail(email, pw) {
     await auth.linkWithCredential(cur, auth.EmailAuthProvider.credential(email, pw));
     await cur.getIdToken(true);
   } else await auth.createUserWithEmailAndPassword(a, email, pw);
-  auth.sendEmailVerification(a.currentUser).catch(() => {});
+  auth.sendEmailVerification(a.currentUser, backTo('verifyEmail')).catch(() => {});
 }
 
 export async function signInEmail(email, pw) {
@@ -108,7 +112,7 @@ export async function signInEmail(email, pw) {
 
 export async function resetPassword(email) {
   const { a, auth } = await load();
-  await auth.sendPasswordResetEmail(a, email);
+  await auth.sendPasswordResetEmail(a, email, backTo('resetPassword'));
 }
 
 // Links in Firebase's emails (verify email, new password) open Braaicast itself.

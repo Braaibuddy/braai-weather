@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "321786989970",
+    "firebase_url": "https://braai-weather-default-rtdb.europe-west1.firebasedatabase.app",
+    "project_id": "braai-weather",
+    "storage_bucket": "braai-weather.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:321786989970:android:c552cce5e6df9c4db0454b",
+        "android_client_info": {
+          "package_name": "za.co.braaicast.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "321786989970-lodc4at04qunqa829f0eg0v9a31tisjd.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "za.co.braaicast.app",
+            "certificate_hash": "a3b35c913bd703aa8f4b81758899df7b56c5d95c"
+          }
+        },
+        {
+          "client_id": "321786989970-agen9517ihlt2h4niclc386d58m45nt7.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBiPhjTeB546LXrvxs8dYkONPb1W-D6H3w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "321786989970-agen9517ihlt2h4niclc386d58m45nt7.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

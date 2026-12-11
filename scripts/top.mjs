@@ -5,6 +5,7 @@
 // TOP_MODE=preview (manual runs): show this week's standings so far; nothing is saved or sent.
 // Env: FIREBASE_SERVICE_ACCOUNT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, APP_URL.
 import webpush from 'web-push';
+import { sendApp, APP_GONE } from './app-push.mjs';
 import { FIREBASE_CONFIG } from '../js/firebase-config.js';
 import { standings, weekStart, weekId, MIN_RATINGS } from '../js/top.js';
 
@@ -49,10 +50,14 @@ if (env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY) {
       ? { title: '🏆 Jy is die Top Braaier van die week!', body: `Lekker, ${top.name}! ${top.points} stars for your braai tips last week. Your name is on the Tips page all week. 🔥`, tag: 'braai-top', url }
       : { title: `🏆 Top Braaier of the week: ${top.name}`, body: `${top.points} stars, best post “${top.title}”. Share your own braai tip this week and take the title, boet 🔥`, tag: 'braai-top', url };
     for (const [id, p] of Object.entries(phones || {})) {
-      if (!p?.sub?.endpoint || (p.daily === false && p.fun === false)) continue;
-      try { await webpush.sendNotification(p.sub, JSON.stringify(msg), { TTL: 12 * 3600 }); sent++; }
+      if ((!p?.sub?.endpoint && !p?.fcm) || (p.daily === false && p.fun === false)) continue;
+      try {
+        if (p.fcm) await sendApp(p.fcm, msg, 12 * 3600, appUrl);
+        else await webpush.sendNotification(p.sub, JSON.stringify(msg), { TTL: 12 * 3600 });
+        sent++;
+      }
       catch (e) {
-        if (e.statusCode === 404 || e.statusCode === 410) { gone++; await db.ref(`push/${uid}/${id}`).remove().catch(() => {}); }
+        if (e.statusCode === 404 || e.statusCode === 410 || APP_GONE.has(e.code)) { gone++; await db.ref(`push/${uid}/${id}`).remove().catch(() => {}); }
         else { failed++; console.error(`push failed (${e.statusCode}): ${e.body || e.message}`); }
       }
     }

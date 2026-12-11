@@ -7,7 +7,8 @@ import { renderTips } from './tips.js';
 import { startIntro, optionsHTML } from './intro.js';
 import { online } from './backend.js';
 import { installCardHTML, bindInstall, onInstallChange } from './install.js';
-import { pushSupported, subscribePush, syncPush, removeThisPhone } from './push.js';
+import { pushSupported, subscribePush, syncPush, removeThisPhone, permission, askPermission } from './push.js';
+import { isApp, listenForAlertTaps, matchStatusBar } from './native.js';
 import { showGate, handleEmailLink, checkAccount, signedInHint, accountCardHTML, bindAccount, privacyHTML, renderPlayers } from './account.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -276,13 +277,14 @@ function isOwner(arg) {
 async function renderAlerts(arg) {
   const s = store.settings();
   const owner = isOwner(arg);
-  const perm = 'Notification' in window ? Notification.permission : 'unsupported';
-  const pushOK = 'serviceWorker' in navigator && 'PushManager' in window;
+  const app = isApp();
+  const perm = await permission();
+  const pushOK = pushSupported();
   let sub = null;
-  if (pushOK && perm === 'granted') {
+  if (!app && pushOK && perm === 'granted') {
     try { sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); } catch {}
   }
-  const permLabel = { granted: 'On', denied: 'Blocked in browser settings', default: 'Off', unsupported: 'Not supported here' }[perm];
+  const permLabel = { granted: 'On', denied: app ? 'Blocked in phone settings' : 'Blocked in browser settings', default: 'Off', unsupported: 'Not supported here' }[perm];
   return `
     <h1 class="page-title">Settings</h1>
     ${online() ? accountCardHTML() : ''}
@@ -291,15 +293,15 @@ async function renderAlerts(arg) {
     <section class="card">
       <div class="row"><div><h3>Notifications</h3><p class="muted">Status: <b>${permLabel}</b>${owner && sub ? ' · push subscribed' : ''}</p></div>
         ${perm !== 'granted' && perm !== 'unsupported' && perm !== 'denied' ? '<button class="btn btn-fire" id="enableN">Turn on</button>' : ''}
-        ${perm === 'granted' ? '<button class="btn" id="testN">Test</button>' : ''}
+        ${perm === 'granted' && !app ? '<button class="btn" id="testN">Test</button>' : ''}
       </div>
       ${perm === 'granted' && pushOK && online() ? `<label class="toggle"><input type="checkbox" id="pushDaily" data-push ${s.pushDaily !== false ? 'checked' : ''}><span>Morning braai alert at 08:00, even when Braaicast is closed (for ${esc(state.loc?.name || 'your place')})</span></label>
       <label class="toggle"><input type="checkbox" id="pushFun" data-push ${s.pushFun !== false ? 'checked' : ''}><span>Fun braai messages: 3 a day at random times between 10:00 and 18:00 🔥</span></label>` : ''}
-      <label class="toggle"><input type="checkbox" id="localDaily" ${s.localDaily ? 'checked' : ''}><span>Show today's score when I open the app (once a day)</span></label>
+      ${app ? '' : `<label class="toggle"><input type="checkbox" id="localDaily" ${s.localDaily ? 'checked' : ''}><span>Show today's score when I open the app (once a day)</span></label>`}
       <label class="range">Great-day reminder threshold <b id="thrV">${s.threshold.toFixed(1)}</b>
         <input type="range" id="thr" min="6" max="9.5" step="0.5" value="${s.threshold}"></label>
     </section>
-    ${owner ? `<section class="card">
+    ${owner && !app ? `<section class="card">
       <h3>Daily push, even when the app is closed</h3>
       <p class="muted">A free GitHub Actions job checks the forecast every morning and pushes today's score, plus a heads-up 1–2 days before a great braai day. Copy this phone's push code into the <code>PUSH_SUBSCRIPTIONS</code> secret on GitHub (see README).</p>
       ${sub ? `<textarea readonly id="subJson" rows="4">${esc(JSON.stringify(sub))}</textarea>
@@ -328,7 +330,7 @@ function bindAlerts() {
   const s = store.settings();
   const save = (patch) => store.setSettings({ ...store.settings(), ...patch });
   $('#enableN')?.addEventListener('click', async () => {
-    const p = await Notification.requestPermission();
+    const p = await askPermission();
     if (p === 'granted') { save({ pushDaily: true, pushFun: true }); await subscribePush().catch(() => {}); await syncPush(state.loc, store.settings()).catch(() => {}); maybeLocalNotify(true); }
     route();
   });
@@ -347,7 +349,7 @@ function bindAlerts() {
     const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
     await sub?.unsubscribe(); route();
   });
-  $('#localDaily').onchange = (e) => save({ localDaily: e.target.checked });
+  if ($('#localDaily')) $('#localDaily').onchange = (e) => save({ localDaily: e.target.checked });
   $('#thr').oninput = (e) => { $('#thrV').textContent = (+e.target.value).toFixed(1); save({ threshold: +e.target.value }); };
   $('#thr').onchange = () => morningSync();
   // Morning alert and fun messages: the phone stays saved while either is on.
@@ -484,6 +486,7 @@ function applyTheme() {
   const t = store.settings().theme;
   if (t === 'auto') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = t;
+  matchStatusBar(t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches));
 }
 
 window.addEventListener('online', () => load(true));
@@ -491,6 +494,7 @@ window.addEventListener('offline', () => { state.offline = true; setStatus(); })
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+listenForAlertTaps();
 applyTheme();
 // Everyone signs up first. A phone that's signed in opens straight away (works offline too)
 // and is checked in the background; anyone else sees the sign-up screen over the app.

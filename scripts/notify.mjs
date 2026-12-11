@@ -11,6 +11,7 @@ import { analyse, fmtWindow } from '../js/score.js';
 import { forecastUrl } from '../js/api.js';
 import { FIREBASE_CONFIG } from '../js/firebase-config.js';
 import { slotFor, planFor, funMessage } from './fun.mjs';
+import { sendApp, APP_GONE } from './app-push.mjs';
 
 const env = process.env;
 const FUN = env.MODE === 'fun';
@@ -75,9 +76,9 @@ if (env.FIREBASE_SERVICE_ACCOUNT) {
   const all = (await db.ref('push').get()).val() || {};
   for (const [uid, phones] of Object.entries(all)) {
     for (const [id, p] of Object.entries(phones || {})) {
-      if (!p?.sub?.endpoint) continue;
+      if (!p?.sub?.endpoint && !p?.fcm) continue;
       if (FUN ? p.fun === false : p.daily === false) continue;
-      targets.push({ id, sub: p.sub, lat: +p.lat, lon: +p.lon, place: p.place || 'Your place', threshold: +p.threshold || 8, path: `push/${uid}/${id}` });
+      targets.push({ id, sub: p.sub, fcm: p.fcm, lat: +p.lat, lon: +p.lon, place: p.place || 'Your place', threshold: +p.threshold || 8, path: `push/${uid}/${id}` });
     }
   }
   console.log(`${targets.length} phone(s) with ${FUN ? 'fun messages' : 'the morning alert'} on.`);
@@ -85,7 +86,7 @@ if (env.FIREBASE_SERVICE_ACCOUNT) {
 
 if (env.PUSH_SUBSCRIPTIONS) {
   const parsed = JSON.parse(env.PUSH_SUBSCRIPTIONS);
-  const known = new Set(targets.map((t) => t.sub.endpoint));
+  const known = new Set(targets.map((t) => t.sub?.endpoint).filter(Boolean));
   for (const sub of Array.isArray(parsed) ? parsed : [parsed]) {
     if (sub?.endpoint && !known.has(sub.endpoint)) targets.push({ id: sub.endpoint, sub, ...fallback });
   }
@@ -105,9 +106,13 @@ if (targets.length) {
     }
     catch (e) { console.error(e.message); failed++; continue; }
     for (const m of msgs) {
-      try { await webpush.sendNotification(t.sub, JSON.stringify(m), { TTL: 6 * 3600, urgency: 'high' }); sent++; }
+      try {
+        if (t.fcm) await sendApp(t.fcm, m, 6 * 3600, appUrl);
+        else await webpush.sendNotification(t.sub, JSON.stringify(m), { TTL: 6 * 3600, urgency: 'high' });
+        sent++;
+      }
       catch (e) {
-        if (e.statusCode === 404 || e.statusCode === 410) {
+        if (e.statusCode === 404 || e.statusCode === 410 || APP_GONE.has(e.code)) {
           // The phone dropped this alert (app removed, data cleared): forget it.
           gone++;
           if (t.path && db) await db.ref(t.path).remove().catch(() => {});

@@ -82,7 +82,7 @@
         "$id": {
           ".read": "auth != null && auth.uid === $uid",
           ".write": "auth != null && auth.token.email != null && auth.uid === $uid",
-          ".validate": "$id.matches(/^[0-9a-f]{20}$/) && newData.hasChildren(['sub', 'lat', 'lon', 'place', 'threshold', 'at'])",
+          ".validate": "$id.matches(/^[0-9a-f]{20}$/) && newData.hasChildren(['lat', 'lon', 'place', 'threshold', 'at']) && (newData.hasChild('sub') || newData.hasChild('fcm'))",
           "sub": {
             "endpoint": {
               ".validate": "newData.isString() && newData.val().beginsWith('https://') && newData.val().length <= 1000"
@@ -101,6 +101,9 @@
             "$other": {
               ".validate": false
             }
+          },
+          "fcm": {
+            ".validate": "newData.isString() && newData.val().length >= 20 && newData.val().length <= 4096"
           },
           "lat": {
             ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90"

@@ -2,10 +2,21 @@
 // with the player's account, and the GitHub morning job sends to every saved phone.
 import * as be from './backend.js';
 import { VAPID_PUBLIC_KEY } from './config.js';
+import { isApp, nativePush, pushPermission, askPushPermission, pushToken, savedPushToken, dropPushToken } from './native.js';
 
 const SYNCED = 'braai:pushSynced';
 
-export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+// In the app, alerts come through the phone's own push service (Firebase Cloud Messaging);
+// in a browser, through Web Push.
+export const pushSupported = () => (isApp() ? nativePush() : 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window);
+// 'granted' | 'denied' | 'default' | 'unsupported'
+export async function permission() {
+  if (isApp()) return nativePush() ? pushPermission().catch(() => 'unsupported') : 'unsupported';
+  return 'Notification' in window ? Notification.permission : 'unsupported';
+}
+export async function askPermission() {
+  return isApp() ? askPushPermission() : Notification.requestPermission();
+}
 
 function b64ToBytes(b64) {
   const s = atob(b64.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (b64.length % 4)) % 4));
@@ -13,6 +24,7 @@ function b64ToBytes(b64) {
 }
 
 export async function subscribePush() {
+  if (isApp()) return pushToken();
   const reg = await navigator.serviceWorker.ready;
   return (await reg.pushManager.getSubscription()) ||
     reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC_KEY) });
@@ -35,19 +47,21 @@ async function idFor(endpoint) {
 // Save (or refresh) this phone's alerts: settings.pushDaily (08:00 score) and settings.pushFun
 // (three fun messages a day). Skips the write when nothing changed.
 export async function syncPush(loc, settings) {
-  if (!be.online() || !pushSupported() || Notification.permission !== 'granted' || !loc) return false;
+  if (!be.online() || !pushSupported() || (await permission()) !== 'granted' || !loc) return false;
   const acct = await be.currentAccount();
   if (!acct) return false;
-  const sub = (await subscribePush()).toJSON();
+  let address, where;
+  if (isApp()) { const token = await pushToken(); if (!token) return false; address = { fcm: token }; where = token; }
+  else { const sub = (await subscribePush()).toJSON(); address = { sub: { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } } }; where = sub.endpoint; }
   const data = {
-    sub: { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } },
+    ...address,
     lat: Math.round(loc.lat * 1000) / 1000, lon: Math.round(loc.lon * 1000) / 1000,
     place: String(loc.name || 'Your place').slice(0, 60), threshold: +settings.threshold || 8,
     daily: settings.pushDaily !== false, fun: settings.pushFun !== false,
   };
   const key = `${acct.uid}|${JSON.stringify(data)}`;
   if (localStorage.getItem(SYNCED) === key) return true;
-  await be.savePush(await idFor(sub.endpoint), data);
+  await be.savePush(await idFor(where), data);
   localStorage.setItem(SYNCED, key);
   return true;
 }
@@ -57,6 +71,12 @@ export async function syncPush(loc, settings) {
 export async function removeThisPhone() {
   localStorage.removeItem(SYNCED);
   const work = (async () => {
+    if (isApp()) {
+      const token = savedPushToken();
+      if (token) await be.removePush(await idFor(token));
+      await dropPushToken();
+      return;
+    }
     const sub = await currentSub();
     if (sub) await be.removePush(await idFor(sub.endpoint));
   })().catch(() => {});

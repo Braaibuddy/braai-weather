@@ -2,6 +2,7 @@
 // Firebase is loaded lazily from Google's CDN, only when configured and needed,
 // so the rest of the app stays fast and works offline.
 import { FIREBASE_CONFIG } from './firebase-config.js';
+import { nativeGoogle, googleIdToken, googleSignOut } from './native.js';
 
 const V = '13.5.0';
 const CDN = `https://www.gstatic.com/firebasejs/${V}`;
@@ -77,9 +78,18 @@ export async function allPlayers() {
 // A player from before accounts (anonymous) keeps their uid, and so today's score, when they link.
 export async function signInGoogle() {
   const { a, auth } = await load();
+  const cur = a.currentUser;
+  if (nativeGoogle()) {
+    // In the app: the phone's own Google sign-in gives a token for Firebase.
+    const cred = auth.GoogleAuthProvider.credential(await googleIdToken());
+    if (cur?.isAnonymous) {
+      try { await auth.linkWithCredential(cur, cred); await cur.getIdToken(true); return; }
+      catch (e) { if (e.code !== 'auth/credential-already-in-use') throw e; }
+    }
+    await auth.signInWithCredential(a, cred); return;
+  }
   const p = new auth.GoogleAuthProvider();
   p.setCustomParameters({ prompt: 'select_account' });
-  const cur = a.currentUser;
   if (cur?.isAnonymous) {
     try { await auth.linkWithPopup(cur, p); await cur.getIdToken(true); return; }
     catch (e) {
@@ -133,6 +143,7 @@ export async function setNewPassword(code, pw) {
 export async function signOut() {
   const { a, auth } = await load();
   fb = null;
+  await googleSignOut();
   await auth.signOut(a);
 }
 
@@ -147,7 +158,10 @@ export async function deleteAccount(password) {
   const { a, auth } = await load();
   const u = account(a);
   if (!u) throw new Error('signed-out');
-  if (u.providerData.some((p) => p.providerId === 'google.com')) await auth.reauthenticateWithPopup(u, new auth.GoogleAuthProvider());
+  if (u.providerData.some((p) => p.providerId === 'google.com')) {
+    if (nativeGoogle()) await auth.reauthenticateWithCredential(u, auth.GoogleAuthProvider.credential(await googleIdToken()));
+    else await auth.reauthenticateWithPopup(u, new auth.GoogleAuthProvider());
+  }
   else await auth.reauthenticateWithCredential(u, auth.EmailAuthProvider.credential(u.email, password || ''));
   const { db, uid, m } = await connect();
   const played = Object.keys((await m.get(m.ref(db, `users/${uid}/played`))).val() || {});

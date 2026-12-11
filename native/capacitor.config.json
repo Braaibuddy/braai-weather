@@ -1,0 +1,26 @@
+{
+  "appId": "za.co.braaicast.app",
+  "appName": "Braaicast",
+  "webDir": "www",
+  "server": {
+    "url": "https://www.braaicast.co.za/",
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "backgroundColor": "#140c09"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#140c09",
+      "showSpinner": false
+    },
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": ["google.com"]
+    },
+    "FirebaseMessaging": {
+      "presentationOptions": ["alert", "sound"]
+    }
+  }
+}

@@ -11,6 +11,9 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'privacy.html'
+      - 'delete-account.html'
+      - '.well-known/**'
       - 'sw.js'
       - 'manifest.webmanifest'
       - '.htaccess'
@@ -32,7 +35,9 @@ jobs:
       - name: Collect the app files
         run: |
           mkdir site
-          cp -R index.html sw.js manifest.webmanifest .htaccess css js icons site/
+          cp -R index.html privacy.html delete-account.html sw.js manifest.webmanifest .htaccess css js icons site/
+          # The Android app's link to this site (Google Play), once it exists.
+          if [ -d .well-known ]; then cp -R .well-known site/; fi
           find site -type f | sort
 
       - name: Install lftp

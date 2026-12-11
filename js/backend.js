@@ -200,6 +200,7 @@ export async function tipsData() {
   const [t, r, c, top] = await Promise.all([
     m.get(m.query(m.ref(db, 'tips'), m.orderByChild('at'), m.limitToLast(200))),
     m.get(m.ref(db, 'tipRatings')), m.get(m.ref(db, 'tipComments')), m.get(m.ref(db, 'topBraaier/latest')),
+    loadBlocked().catch(() => blocked()),
   ]);
   return { tips: t.val() || {}, ratings: r.val() || {}, comments: c.val() || {}, top: top.val() };
 }
@@ -253,6 +254,27 @@ export async function tipReports() {
 export async function dismissReport(item) {
   const { db, m } = await connect();
   await m.remove(m.ref(db, `tipReports/${item}`));
+}
+
+/* ---------- blocking ---------- */
+// users/{uid}/blocked/{theirUid} = their name. Their posts and comments are hidden from you.
+let blockedCache = null;
+export const blocked = () => blockedCache || {};
+export async function loadBlocked() {
+  const { db, uid, m } = await connect();
+  blockedCache = (await m.get(m.ref(db, `users/${uid}/blocked`))).val() || {};
+  return blockedCache;
+}
+export async function blockUser(who, name) {
+  const { db, uid, m } = await connect();
+  if (!who || who === uid) return;
+  await m.set(m.ref(db, `users/${uid}/blocked/${who}`), String(name || 'Braaier').slice(0, 20) || 'Braaier');
+  blockedCache = { ...blocked(), [who]: name };
+}
+export async function unblockUser(who) {
+  const { db, uid, m } = await connect();
+  await m.remove(m.ref(db, `users/${uid}/blocked/${who}`));
+  const b = { ...blocked() }; delete b[who]; blockedCache = b;
 }
 
 /* ---------- daily challenge ---------- */

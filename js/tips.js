@@ -44,7 +44,8 @@ async function renderList(view) {
 
   function draw() {
     const { tips, ratings, comments, top } = data;
-    let list = Object.entries(tips).map(([id, t]) => ({ id, ...t, s: postStats(ratings[id]), c: Object.keys(comments[id] || {}).length }));
+    const bl = be.blocked();
+    let list = Object.entries(tips).filter(([, t]) => !bl[t.uid]).map(([id, t]) => ({ id, ...t, s: postStats(ratings[id]), c: Object.values(comments[id] || {}).filter((c) => !bl[c.uid]).length }));
     if (ui.kind !== 'all') list = list.filter((t) => t.kind === ui.kind);
     list.sort(ui.sort === 'top' ? (a, b) => (b.s.n ? b.s.avg : 0) - (a.s.n ? a.s.avg : 0) || b.s.n - a.s.n || b.at - a.at : (a, b) => b.at - a.at);
     const week = standings(tips, ratings, weekStart()).slice(0, 5);
@@ -155,7 +156,16 @@ async function renderPost(view, id) {
   if (!t) { view.innerHTML = '<a class="back" href="#/tips">‹ Braai tips</a><p class="empty">This post has been removed.</p>'; return; }
   const me = be.me(), mine = t.uid === me, owner = isOwner();
   const rs = data.ratings[id] || {}, s = postStats(rs), myStars = rs[me] || 0;
-  const cs = Object.entries(data.comments[id] || {}).map(([cid, c]) => ({ cid, ...c })).sort((a, b) => a.at - b.at);
+  const bl = be.blocked();
+  if (bl[t.uid] && !owner) {
+    view.innerHTML = `<a class="back" href="#/tips">‹ Braai tips</a><section class="card"><p>You blocked <b>${esc(t.name)}</b>, so their posts and comments are hidden.</p>
+      <button class="btn ghost" id="unblock">Unblock ${esc(t.name)}</button></section>`;
+    view.querySelector('#unblock').onclick = async (e) => { e.target.disabled = true; try { await be.unblockUser(t.uid); } catch { alert('Could not unblock. Check your connection.'); } renderPost(view, id); };
+    return;
+  }
+  const all = Object.entries(data.comments[id] || {}).map(([cid, c]) => ({ cid, ...c })).sort((a, b) => a.at - b.at);
+  const cs = all.filter((c) => !bl[c.uid]), hidden = all.length - cs.length;
+  const blockBtn = (uid, name) => (uid && uid !== me && uid !== OWNER_UID ? `<button class="link" data-block="${esc(uid)}" data-name="${esc(name)}">Block</button>` : '');
   view.innerHTML = `
     <a class="back" href="#/tips">‹ Braai tips</a>
     <article class="card post">
@@ -172,12 +182,14 @@ async function renderPost(view, id) {
       <div class="row start post-actions">
         ${mine || owner ? '<button class="btn ghost" id="delPost">Delete</button>' : ''}
         ${mine ? '' : '<button class="btn ghost" id="repPost">🚩 Report</button>'}
+        ${mine || t.uid === OWNER_UID ? '' : `<button class="btn ghost" data-block="${esc(t.uid)}" data-name="${esc(t.name)}">🚫 Block ${esc(t.name)}</button>`}
       </div>
     </article>
     <h2 class="section-title">Comments${cs.length ? ` (${cs.length})` : ''}</h2>
     <div class="comments">${cs.map((c) => `
       <div class="comment"><p><b>${esc(c.name)}</b> <span class="muted small">${ago(c.at)}</span></p><p class="ctext">${esc(c.text)}</p>
-        <div class="c-actions">${c.uid === me || owner ? `<button class="link" data-cdel="${c.cid}">Delete</button>` : ''}${c.uid !== me ? `<button class="link" data-crep="${c.cid}">Report</button>` : ''}</div></div>`).join('') || '<p class="muted">No comments yet.</p>'}</div>
+        <div class="c-actions">${c.uid === me || owner ? `<button class="link" data-cdel="${c.cid}">Delete</button>` : ''}${c.uid !== me ? `<button class="link" data-crep="${c.cid}">Report</button>` : ''}${blockBtn(c.uid, c.name)}</div></div>`).join('') || (hidden ? '' : '<p class="muted">No comments yet.</p>')}
+      ${hidden ? `<p class="muted small">${plural(hidden, 'comment')} hidden from people you blocked.</p>` : ''}</div>
     <form class="add" id="cForm"><input id="cIn" maxlength="500" placeholder="Add a comment…" autocomplete="off" enterkeyhint="send"><button class="btn btn-fire" aria-label="Post comment">➤</button></form>`;
 
   const again = async () => { try { await load(); } catch {} renderPost(view, id); };
@@ -206,6 +218,14 @@ async function renderPost(view, id) {
     if (!confirm('Report this comment to Braaicast?')) return;
     b.disabled = true;
     try { await be.reportItem(`${id}~${b.dataset.crep}`); b.textContent = 'Reported'; } catch { b.disabled = false; alert('Could not send the report. Check your connection.'); }
+  });
+  view.querySelectorAll('[data-block]').forEach((b) => b.onclick = async () => {
+    const name = b.dataset.name;
+    if (!confirm(`Block ${name}? You won't see their posts or comments any more. They won't be told. You can unblock them in Settings.`)) return;
+    b.disabled = true;
+    try { await be.blockUser(b.dataset.block, name); } catch { b.disabled = false; alert('Could not block them. Check your connection.'); return; }
+    if (b.dataset.block === t.uid) { location.hash = '#/tips'; return; }
+    renderPost(view, id);
   });
   const f = view.querySelector('#cForm');
   f.onsubmit = async (e) => {

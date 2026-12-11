@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Delete your account · Braaicast</title>
+  <meta name="description" content="How to delete your Braaicast account and the data that goes with it.">
+  <meta name="theme-color" content="#140c09">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Saira+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="page">
+  <main>
+    <p class="page-brand"><a href="./">Braai<b>cast</b></a></p>
+    <section class="card prose">
+      <h2>Delete your Braaicast account</h2>
+      <p class="muted">Braaicast, the braai weather app. You can delete your account yourself at any time, with or without the app installed.</p>
+      <h3>How</h3>
+      <ol>
+        <li>Open the Braaicast app, or go to <a href="https://www.braaicast.co.za/">www.braaicast.co.za</a> in any browser.</li>
+        <li>Sign in with the same email or Google account you signed up with.</li>
+        <li>Tap the <b>Me</b> tab, then <b>Delete my account</b>.</li>
+        <li>Confirm with your password (or Google), and tap <b>Delete my account for good</b>.</li>
+      </ol>
+      <p><a class="btn btn-fire" href="./#/alerts">Sign in and delete my account</a></p>
+      <h3>What gets deleted</h3>
+      <ul>
+        <li>Your account, email address and name.</li>
+        <li>Your braai tips and recipes (with their ratings and comments), your comments and ratings on other posts, and the people you blocked.</li>
+        <li>Your morning alert settings and your phone's alert address.</li>
+      </ul>
+      <p>This happens straight away and can't be undone.</p>
+      <h3>What we keep</h3>
+      <p>Your scores on past daily quiz leaderboards stay, but your name on them is changed to “Former braaier”, so they no longer say who you are. Your name can also stay in the results of live games you played with friends.</p>
+      <p id="mail"></p>
+      <p><a href="privacy.html">Read the full privacy note</a></p>
+    </section>
+  </main>
+  <script type="module">
+    import { CONTACT_EMAIL } from './js/config.js';
+    if (CONTACT_EMAIL) document.getElementById('mail').innerHTML = `Can't sign in any more? Email <a href="mailto:${CONTACT_EMAIL}?subject=Delete%20my%20Braaicast%20account">${CONTACT_EMAIL}</a> from the address you signed up with and we'll delete it within 7 days.`;
+  </script>
+</body>
+</html>

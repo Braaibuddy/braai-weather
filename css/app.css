@@ -548,3 +548,15 @@ html.gate-open body > :not(.gate) { visibility: hidden; }
 .p-guess input:focus { outline: none; border-color: var(--flame); }
 .p-try { min-height: 20px; margin: 8px 0 0; text-align: center; font-weight: 700; font-size: 14px; }
 .p-blanks { font: 800 18px var(--display); letter-spacing: .12em; color: var(--text); }
+
+/* blocked people (Me tab) */
+#acBlocked h4 { margin: 14px 0 4px; font: 600 15px var(--display); }
+.blocked { list-style: none; padding: 0; margin: 0 0 8px; }
+.blocked li { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+
+/* public pages (privacy, delete account) */
+body.page main { padding-top: 24px; }
+.page-brand { font: 700 26px var(--display); margin: 0 0 12px; }
+.page-brand a { color: var(--text); text-decoration: none; }
+.page-brand b { color: var(--flame); }
+.prose ol { padding-left: 20px; margin: 6px 0; }

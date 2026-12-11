@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy note · Braaicast</title>
+  <meta name="description" content="What Braaicast keeps about you, why, and how to delete it.">
+  <meta name="theme-color" content="#140c09">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Saira+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="page">
+  <main>
+    <p class="page-brand"><a href="./">Braai<b>cast</b></a></p>
+    <section class="card prose" id="priv"><p>Loading…</p></section>
+    <section class="card prose">
+      <h3>Delete your account</h3>
+      <p>See <a href="delete-account.html">how to delete your Braaicast account and data</a>.</p>
+    </section>
+  </main>
+  <script type="module">
+    import { privacyHTML } from './js/account.js';
+    document.getElementById('priv').innerHTML = privacyHTML();
+  </script>
+</body>
+</html>

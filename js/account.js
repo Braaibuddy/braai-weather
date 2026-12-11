@@ -38,20 +38,20 @@ const msg = (e) => (e?.code in ERR ? ERR[e.code] : e?.message === 'signed-out' ?
 export function privacyHTML() {
   return `
     <h2>Privacy note</h2>
-    <p class="muted">Short and plain. Updated 10 December 2026.</p>
+    <p class="muted">Short and plain. Updated 11 December 2026.</p>
     <h3>What we keep</h3>
     <ul>
       <li>Your <b>name</b> for leaderboards and live games.</li>
       <li>Your <b>email address</b> and account ID, so you can sign in on any phone. With Google sign-in, Google tells us your email and name; we never see your Google password.</li>
       <li>Your <b>quiz scores</b>, and the scores and answers in live games you join.</li>
-      <li>The <b>braai tips and recipes</b> you post, your comments, the star ratings you give, and any post or comment you report.</li>
+      <li>The <b>braai tips and recipes</b> you post, your comments, the star ratings you give, any post or comment you report, and the people you block.</li>
     </ul>
     <h3>Morning alerts</h3>
     <p>If you turn on alerts, we also keep your phone's alert address (made by your browser, not your number), the place you get the forecast for, and your alert settings, so we can send the morning braai alert and fun braai messages. Turning both off, signing out or deleting your account removes them.</p>
     <h3>Why</h3>
     <p>To run your account, the daily quiz (one go per person per day), live games and morning alerts. That's it: no ads, and we don't sell or share your details.</p>
     <h3>Who can see it</h3>
-    <p>Other players see your name and scores on leaderboards and in games, and your name with your tips, recipes and comments (but not which stars you gave or what you reported). The Top Braaier of the week is shown to everyone and announced by push message. Your email is never shown to other players; only you and the app's owner can see it.</p>
+    <p>Other players see your name and scores on leaderboards and in games, and your name with your tips, recipes and comments (but not which stars you gave, what you reported or who you blocked). The Top Braaier of the week is shown to everyone and announced by push message. Your email is never shown to other players; only you and the app's owner can see it.</p>
     <h3>Where it's stored</h3>
     <p>With Google Firebase, in Belgium (EU). Your saved places, shopping list and settings stay on your phone.</p>
     <h3>Your location</h3>
@@ -244,8 +244,8 @@ export const accountCardHTML = () => '<section class="card" id="acct"><h3>Your a
 
 export async function bindAccount(onSignedOut) {
   const box = $('#acct'); if (!box) return;
-  let info = null, name = localStorage.getItem('braai:name') || '';
-  try { info = await be.accountInfo(); const p = info && await be.profile(); if (p?.name) name = p.name; }
+  let info = null, name = localStorage.getItem('braai:name') || '', blocked = {};
+  try { info = await be.accountInfo(); const p = info && await be.profile(); if (p?.name) name = p.name; blocked = p?.blocked || {}; }
   catch { box.innerHTML = '<h3>Your account</h3><p class="muted">Needs a connection to load.</p>'; return; }
   if (!info) { box.innerHTML = '<h3>Your account</h3><p class="muted">You\'re signed out.</p>'; onSignedOut(); return; }
   box.innerHTML = `<h3>Your account</h3>
@@ -254,6 +254,7 @@ export async function bindAccount(onSignedOut) {
     <div class="row start"><button class="btn" id="acSave">Save name</button><button class="btn ghost" id="acOut">Sign out</button></div>
     <p class="err" id="acMsg" role="status"></p>
     ${be.me() === OWNER_UID ? '<a class="btn wide" href="#/players">See all players</a>' : ''}
+    <div id="acBlocked"></div>
     <button class="link danger" id="acDel">Delete my account</button>
     <div class="del-box" id="acDelBox" hidden>
       <p><b>This can't be undone.</b> It deletes your account, name and email. Your old quiz scores stay on past leaderboards as "${be.FORMER}".</p>
@@ -262,6 +263,15 @@ export async function bindAccount(onSignedOut) {
       <p class="err" id="acDelErr" role="alert"></p>
     </div>`;
   const say = (t) => { $('#acMsg').textContent = t; };
+  const drawBlocked = () => {
+    const list = Object.entries(blocked);
+    $('#acBlocked').innerHTML = list.length ? `<h4>People you blocked</h4><ul class="blocked">${list.map(([uid, n]) => `<li><span>${esc(n)}</span><button class="link" data-unblock="${esc(uid)}">Unblock</button></li>`).join('')}</ul>` : '';
+    box.querySelectorAll('[data-unblock]').forEach((b) => b.onclick = async () => {
+      b.disabled = true;
+      try { await be.unblockUser(b.dataset.unblock); delete blocked[b.dataset.unblock]; drawBlocked(); } catch { b.disabled = false; say('Could not unblock. Check your connection.'); }
+    });
+  };
+  drawBlocked();
   $('#acSave').onclick = async () => {
     const v = $('#acName').value.trim();
     if (!v) return say('Add a name first.');

@@ -7,6 +7,12 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// Release signing: the upload key lives outside the project (never in GitHub), in
+// ~/Documents/Braaicast keys/keystore.properties, or wherever BRAAICAST_KEYS points.
+def keysFile = new File(System.getenv('BRAAICAST_KEYS') ?: "${System.getProperty('user.home')}/Documents/Braaicast keys/keystore.properties")
+def keys = new Properties()
+if (keysFile.exists()) keysFile.withInputStream { keys.load(it) }
+
 android {
     namespace = "za.co.braaicast.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -22,9 +28,21 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (keys['storeFile']) {
+            release {
+                storeFile file(keys['storeFile'])
+                storePassword keys['storePassword']
+                keyAlias keys['keyAlias']
+                keyPassword keys['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
-            minifyEnabled true
+            if (keys['storeFile']) signingConfig signingConfigs.release
+            // Off: the app is tiny, and shrinking can break the plugins the page talks to.
+            minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

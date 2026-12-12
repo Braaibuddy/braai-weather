@@ -14,15 +14,21 @@ function forget() {
   Object.keys(localStorage).filter((k) => k.startsWith('braai:daily:')).forEach((k) => localStorage.removeItem(k));
 }
 
-// Android phone browsers get a box inviting them to test the app on Google Play (two steps: join the group, then opt in).
-const wantsAppTest = () => ANDROID_TEST_GROUP && ANDROID_TEST_JOIN && /Android/i.test(navigator.userAgent) && !isApp();
-const appTestHTML = () => `<div class="gate-app">
-    <p class="gate-app-h">📱 Got an Android phone? Try the Braaicast app</p>
-    <p class="gate-app-p">It's in testing on Google Play. Use the Google account on this phone:</p>
+// The sign-up screen invites people to test the Android app on Google Play (two steps: join the group, then opt in).
+// Shown on Android phones and computers; not on iPhone/iPad (no iOS app yet) and not inside the app itself.
+const isIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isAndroid = () => /Android/i.test(navigator.userAgent);
+const wantsAppTest = () => ANDROID_TEST_GROUP && ANDROID_TEST_JOIN && !isApp() && !isIOS();
+const appTestHTML = () => {
+  const phone = isAndroid();
+  return `<div class="gate-app">
+    <p class="gate-app-h">📱 ${phone ? 'Got an Android phone? Try the Braaicast app' : 'Got an Android phone? Test the Braaicast app'}</p>
+    <p class="gate-app-p">${phone ? "It's in testing on Google Play. Use the Google account on this phone:" : "It's in testing on Google Play. Use the same Google account as on your Android phone, and Play can install it straight to your phone:"}</p>
     <a class="btn wide gate-app-btn" href="${ANDROID_TEST_GROUP}" target="_blank" rel="noopener"><span class="n">1</span>Join the tester group</a>
     <a class="btn wide gate-app-btn" href="${ANDROID_TEST_JOIN}" target="_blank" rel="noopener"><span class="n">2</span>Become a tester &amp; install</a>
     <p class="gate-app-note">Step 2 can take a few minutes to work after step 1.</p>
   </div>`;
+};
 
 const NO_POPUP = 'Google sign-in can\'t open in this window. Use your email below, or open Braaicast in Chrome or Safari.';
 const ERR = {

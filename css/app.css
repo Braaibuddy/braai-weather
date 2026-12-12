@@ -377,6 +377,12 @@ html.gate-open body > :not(.gate) { visibility: hidden; }
 .btn-google { display: inline-flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: #1f1f1f; border: 1.5px solid #d9ccb8; }
 .btn-google svg { width: 20px; height: 20px; flex: none; }
 .gate-switch { text-align: center; font-size: 14px; color: #6f6258; margin: 4px 0 0; }
+.gate-app { margin: 18px 0 0; padding: 16px; border-radius: 18px; background: #fffaf2; border: 1.5px solid #d9ccb8; display: flex; flex-direction: column; gap: 8px; text-align: center; }
+.gate-app-h { margin: 0; font-weight: 600; font-size: 15px; }
+.gate-app-p, .gate-app-note { margin: 0; font-size: 13px; color: #6f6258; }
+.gate-app-note { font-size: 12px; color: #8a7c70; }
+.gate-app-btn { display: flex; align-items: center; justify-content: center; gap: 10px; background: #1c1412; color: #fffaf2; text-decoration: none; }
+.gate-app-btn .n { width: 22px; height: 22px; border-radius: 50%; background: #ef3e23; color: #fff; font-size: 13px; font-weight: 700; display: grid; place-items: center; flex: none; }
 .gate-legal { font-size: 12.5px; color: #8a7c70; margin: 22px 0 0; }
 .gate-busy { font: 600 18px var(--display); text-transform: uppercase; letter-spacing: .1em; color: #6f6258; margin: 30px 0; animation: flicker .9s ease-in-out infinite alternate; }
 .gate-privacy { position: fixed; inset: 0; overflow-y: auto; background: #f3e9d8; padding: max(28px, env(safe-area-inset-top)) 22px max(28px, env(safe-area-inset-bottom)); }

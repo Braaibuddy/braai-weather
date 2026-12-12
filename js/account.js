@@ -1,7 +1,8 @@
 // Accounts: the sign-up screen everyone sees first, the account card in Settings, and the privacy note.
 import * as be from './backend.js';
 import { removeThisPhone } from './push.js';
-import { CONTACT_EMAIL, OWNER_UID } from './config.js';
+import { CONTACT_EMAIL, OWNER_UID, ANDROID_TEST_GROUP, ANDROID_TEST_JOIN } from './config.js';
+import { isApp } from './native.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -12,6 +13,16 @@ function forget() {
   localStorage.removeItem(HINT); localStorage.removeItem('braai:name');
   Object.keys(localStorage).filter((k) => k.startsWith('braai:daily:')).forEach((k) => localStorage.removeItem(k));
 }
+
+// Android phone browsers get a box inviting them to test the app on Google Play (two steps: join the group, then opt in).
+const wantsAppTest = () => ANDROID_TEST_GROUP && ANDROID_TEST_JOIN && /Android/i.test(navigator.userAgent) && !isApp();
+const appTestHTML = () => `<div class="gate-app">
+    <p class="gate-app-h">📱 Got an Android phone? Try the Braaicast app</p>
+    <p class="gate-app-p">It's in testing on Google Play. Use the Google account on this phone:</p>
+    <a class="btn wide gate-app-btn" href="${ANDROID_TEST_GROUP}" target="_blank" rel="noopener"><span class="n">1</span>Join the tester group</a>
+    <a class="btn wide gate-app-btn" href="${ANDROID_TEST_JOIN}" target="_blank" rel="noopener"><span class="n">2</span>Become a tester &amp; install</a>
+    <p class="gate-app-note">Step 2 can take a few minutes to work after step 1.</p>
+  </div>`;
 
 const NO_POPUP = 'Google sign-in can\'t open in this window. Use your email below, or open Braaicast in Chrome or Safari.';
 const ERR = {
@@ -138,6 +149,7 @@ export function showGate({ onDone, step = 'choose' } = {}) {
         </form>
         <p class="err" id="gErr" role="alert"></p>
         <p class="gate-switch">${up ? 'Already have an account? <button class="link" id="gMode">Sign in</button>' : 'New here? <button class="link" id="gMode">Create an account</button> · <button class="link" id="gForgot">Forgot password?</button>'}</p>
+        ${wantsAppTest() ? appTestHTML() : ''}
       </div>`;
     const err = (t) => { $('#gErr', el).textContent = t; };
     const mail = $('#gMail', el), pw = $('#gPw', el);

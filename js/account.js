@@ -266,6 +266,7 @@ export async function bindAccount(onSignedOut) {
   let info = null, name = localStorage.getItem('braai:name') || '', blocked = {};
   try { info = await be.accountInfo(); const p = info && await be.profile(); if (p?.name) name = p.name; blocked = p?.blocked || {}; }
   catch { box.innerHTML = '<h3>Your account</h3><p class="muted">Needs a connection to load.</p>'; return; }
+  if (!box.isConnected) return; // the page was redrawn while loading; the new copy binds itself
   if (!info) { box.innerHTML = '<h3>Your account</h3><p class="muted">You\'re signed out.</p>'; onSignedOut(); return; }
   box.innerHTML = `<h3>Your account</h3>
     <p class="muted">Signed in ${info.google ? 'with Google' : 'with email'} as <b>${esc(info.email || '')}</b></p>

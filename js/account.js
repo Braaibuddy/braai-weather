@@ -61,16 +61,24 @@ export function privacyHTML() {
       <li>Your <b>name</b> for leaderboards and live games.</li>
       <li>Your <b>email address</b> and account ID, so you can sign in on any phone. With Google sign-in, Google tells us your email and name; we never see your Google password.</li>
       <li>Your <b>quiz scores</b>, and the scores and answers in live games you join.</li>
-      <li>Your <b>braai plans and braai log</b>: if you answer "Are you braaiing today?" or "Did you braai today?", the braais you plan (when, the food, sides and starters, how many people), when and what you braaied, on what, how many people, the weather, your star rating and whether our forecast was right. Only you can see it. We use it to send your braai reminders and to suggest your usual food, day and time, and, without names, to make Braaicast better.</li>
-      <li>Your <b>shopping list</b>, so it's the same on all your phones and your braai reminders can say what's still to buy. Only you can see it.</li>
+      <li>Your <b>braai plans</b>: the braais you plan in your calendar or with "Are you braaiing today?" (the day, time, food, sides and starters, how many people, what you braai on, and what you added to your shopping list).</li>
+      <li>Your <b>braai log</b>: your answers to "Did you braai today?" and "How was your braai?" (when and what you braaied, on what, how many people, the weather, your star rating and whether our forecast was right).</li>
+      <li>Your <b>shopping list</b>, so it's the same on all your phones.</li>
       <li>The <b>braai tips and recipes</b> you post, your comments, the star ratings you give, any post or comment you report, and the people you block.</li>
     </ul>
+    <h3>How Braaicast learns from your braais</h3>
+    <p>Your braai plans, braai log and shopping list are used as data, in two ways:</p>
+    <ul>
+      <li><b>For you.</b> Braaicast learns your braai habits: the day and time you usually braai, how many people, the food you usually have and what you usually buy. It uses them to fill in your plans, show "Your usual" picks, tick what you usually buy, and send your braai reminders and nudges (like "You usually braai on Saturdays, and Saturday looks great").</li>
+      <li><b>Across everyone, without names.</b> We add up everyone's braais into totals, such as the most popular braai foods, days and areas, to make Braaicast better. The totals never include names, emails or account IDs, and a food, item or place only shows once at least 3 people have it, so no one can be picked out. If we ever share braai trends with partners such as butcheries, it will only be these anonymous totals, never your own data, unless you say yes first.</li>
+    </ul>
+    <p>Don't want this? Skip the braai questions, turn off braai reminders on the <b>Me</b> tab, or delete your plans, log and list by deleting your account.</p>
     <h3>Alerts</h3>
     <p>If you turn on alerts, we also keep your phone's alert address (made by your browser, not your number), the place you get the forecast for, and your alert settings, so we can send the morning braai alert, braai reminders and fun braai messages. Turning them all off, signing out or deleting your account removes them.</p>
     <h3>Why</h3>
-    <p>To run your account, the daily quiz (one go per person per day), live games and morning alerts. That's it: no ads, and we don't sell or share your details.</p>
+    <p>To run your account, the daily quiz (one go per person per day), live games, alerts and braai reminders, and to learn your braai habits as described above. That's it: no ads, and we don't sell or share your details.</p>
     <h3>Who can see it</h3>
-    <p>Other players see your name and scores on leaderboards and in games, and your name with your tips, recipes and comments (but not which stars you gave, what you reported or who you blocked). The Top Braaier of the week is shown to everyone and announced by push message. Your email is never shown to other players; only you and the app's owner can see it.</p>
+    <p>Other players see your name and scores on leaderboards and in games, and your name with your tips, recipes and comments (but not which stars you gave, what you reported or who you blocked). The Top Braaier of the week is shown to everyone and announced by push message. Your email is never shown to other players; only you and the app's owner can see it. Other players never see your braai plans, braai log or shopping list. The app's owner can open them only to keep the app running and fix problems, and otherwise works with the anonymous totals.</p>
     <h3>Where it's stored</h3>
     <p>With Google Firebase, in Belgium (EU). Your saved places and settings stay on your phone.</p>
     <h3>Your location</h3>

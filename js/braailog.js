@@ -493,6 +493,7 @@ function draw() {
       <div class="bc-nav"><button class="btn ghost" id="bcPrev" aria-label="Previous month">‹</button><b>${MONTHS[M - 1]} ${Y}</b><button class="btn ghost" id="bcNext" aria-label="Next month">›</button></div>
       <div class="bc-grid">${cells}</div>
       <p class="muted bc-hint">Tap today or a day ahead to plan a braai.</p>
+      <p class="muted bc-learn">Braaicast learns your braai habits from your plans and answers, to fill in your usual and remind you. <a href="#/privacy">How we use it</a></p>
       ${cal.note ? `<p class="bc-note" role="status">✓ ${esc(cal.note)}</p>` : ''}
       <div id="bcEdit"></div>
       ${upcoming.length ? `<h4 class="bc-h">Coming up</h4><ul class="bc-list">${upcoming.map(upRow).join('')}</ul>` : ''}

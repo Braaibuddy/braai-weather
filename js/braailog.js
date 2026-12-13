@@ -7,6 +7,7 @@ import * as be from './backend.js';
 import { signedInHint } from './account.js';
 import { addItems, onList } from './shop.js';
 import { store } from './store.js';
+import { BUTTONS, ingredientsFor } from './recipes.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -14,23 +15,47 @@ const LOG_FROM = 16;     // from 16:00, ask how today's braai went
 const YESTERDAY_UNTIL = 12; // until 12:00, ask about yesterday if it wasn't answered
 
 // The questions. Keys are what gets stored, so keep them short and don't rename them.
-export const MEAT = [['wors', '🌭 Boerewors'], ['chops', '🍖 Chops'], ['steak', '🥩 Steak'], ['chicken', '🍗 Chicken'], ['ribs', '🍖 Ribs'], ['sosaties', '🍢 Sosaties'], ['fish', '🐟 Fish'], ['other', '➕ Other']];
+export const MEAT = [['wors', '🌭 Boerewors'], ['chops', '🍖 Chops'], ['steak', '🥩 Steak'], ['chicken', '🍗 Chicken'], ['ribs', '🍖 Ribs'], ['sosaties', '🍢 Sosaties'], ['fish', '🐟 Fish'], ['other', '✍️ Type ingredients']];
 const OLD_MEAT = [['veg', '🌽 Veg'], ['broodjies', '🥪 Braaibroodjies']]; // were in the meat list before sides had their own
-export const SIDES = [['pap', '🍚 Pap'], ['chakalaka', '🌶️ Chakalaka'], ['broodjies', '🥪 Braaibroodjies'], ['potsalad', '🥔 Potato salad'], ['salad', '🥗 Green salad'], ['garlic', '🧄 Garlic bread'], ['mielies', '🌽 Mielies'], ['squash', '🎃 Butternut'], ['veg', '🥕 Roast veg'], ['other', '➕ Other']];
-export const STARTERS = [['biltong', '🥓 Biltong & droëwors'], ['chips', '🍟 Chips & dip'], ['cheese', '🧀 Cheese board'], ['mushrooms', '🍄 Mushrooms'], ['prawns', '🦐 Prawns'], ['other', '➕ Other']];
+export const SIDES = [['pap', '🍚 Pap'], ['chakalaka', '🌶️ Chakalaka'], ['broodjies', '🥪 Braaibroodjies'], ['potsalad', '🥔 Potato salad'], ['salad', '🥗 Green salad'], ['garlic', '🧄 Garlic bread'], ['mielies', '🌽 Mielies'], ['squash', '🎃 Butternut'], ['veg', '🥕 Roast veg'], ['other', '✍️ Type ingredients']];
+export const STARTERS = [['biltong', '🥓 Biltong & droëwors'], ['chips', '🍟 Chips & dip'], ['cheese', '🧀 Cheese board'], ['mushrooms', '🍄 Mushrooms'], ['prawns', '🦐 Prawns'], ['other', '✍️ Type ingredients']];
 const FOOD = [['meat', MEAT], ['sides', SIDES], ['starters', STARTERS]]; // the three tick-many lists
 const MULTI = new Set(FOOD.map(([q]) => q));
-// Shopping list names for a plan's food and fire (named like the Shop tab's own items where they overlap).
-const SHOP_NAME = { chops: 'Lamb chops', chicken: 'Chicken pieces', pap: 'Maize meal (pap)', veg: 'Veg for roasting' };
+// What to buy, grouped by dish: each ticked food button, each typed-in dish (from the recipe book in
+// recipes.js, or the dish itself if the book doesn't know it) and the fire. Items only show once.
 const FIRE_SHOP = { wood: ['Braai wood', 'Firelighters'], charcoal: ['Charcoal', 'Firelighters'], briquettes: ['Briquettes', 'Firelighters'], gas: ['Gas refill'] };
-function shopNames(a) {
-  const names = [];
+const plain = (t) => t.split(' ').slice(1).join(' '); // label without its emoji
+function buyGroups(a) {
+  const groups = [];
   for (const [q, list] of FOOD) for (const [k, t] of list) {
     if (!a[q]?.[k]) continue;
-    if (k !== 'other') names.push(SHOP_NAME[k] || t.split(' ').slice(1).join(' '));
-    else names.push(...otherList(a, q).map(cap));
+    if (k !== 'other') groups.push({ title: plain(t), items: BUTTONS[q]?.[k] || [plain(t)] });
+    else for (const x of otherList(a, q)) { const known = ingredientsFor(x); groups.push({ title: cap(x), items: known || [cap(x)], book: !!recipeFor(x) }); }
   }
-  return [...new Set([...names, ...(FIRE_SHOP[a.fire] || [])])];
+  if (FIRE_SHOP[a.fire]) groups.push({ title: 'The fire', items: FIRE_SHOP[a.fire] });
+  const seen = new Set();
+  return groups.map((g) => ({ ...g, items: g.items.filter((n) => !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase())) })).filter((g) => g.items.length);
+}
+// The shopping list box: every item has a tick box (untick what you've got); ticked ones are added on save.
+function shopBox(el, a) {
+  const skip = new Set();
+  const draw = () => {
+    const groups = buyGroups(a), all = groups.flatMap((g) => g.items), have = new Set(onList(all));
+    const adding = all.filter((n) => !have.has(n) && !skip.has(n)).length;
+    const count = store.shopping().filter((i) => !i.done).length;
+    el.innerHTML = `<h4>🛒 Shopping list</h4>
+      ${groups.length ? `<p class="muted">Untick what you've already got. Ticked items go on your list when you save.</p>
+        ${groups.map((g) => `<div class="bs-group"><b>${esc(g.title)}${g.book ? ' <small>📖 recipe</small>' : ''}</b>
+          ${g.items.map((n) => `<label class="bs-item${have.has(n) ? ' got' : ''}"><input type="checkbox" data-n="${esc(n)}" ${have.has(n) ? 'checked disabled' : skip.has(n) ? '' : 'checked'}><span>${esc(n)}</span>${have.has(n) ? '<small>on your list</small>' : ''}</label>`).join('')}</div>`).join('')}
+        <p class="bs-sum">${adding ? `<b>${adding}</b> item${adding === 1 ? '' : 's'} will be added` : 'Nothing new to add'}</p>`
+        : '<p class="muted">Tick the food and fire above, or type a dish like "netvet burgers", and your shopping list makes itself.</p>'}
+      <a class="link" href="#/shop">Open my shopping list${count ? ` (${count} to buy)` : ''} →</a>`;
+    el.querySelectorAll('input[data-n]:not([disabled])').forEach((cb) => cb.onchange = () => { if (cb.checked) skip.delete(cb.dataset.n); else skip.add(cb.dataset.n); draw(); });
+  };
+  // Adds the ticked items for what was saved (includes a dish typed but not yet added with the Add button).
+  const commit = (entry, note) => addItems(buyGroups(entry).flatMap((g) => g.items).filter((n) => !skip.has(n)), note);
+  draw();
+  return { draw, commit };
 }
 export const TIME = [['morning', '🌅 Morning'], ['lunch', '☀️ Lunch'], ['afternoon', '🌤️ Afternoon'], ['evening', '🌇 Evening'], ['night', '🌙 Night']];
 export const FIRE = [['wood', '🪵 Wood'], ['charcoal', '⚫ Charcoal'], ['briquettes', '🧱 Briquettes'], ['gas', '🔥 Gas']];
@@ -59,7 +84,7 @@ function askFor(now = new Date()) {
 const chips = (name, list) => `<div class="bl-chips" data-q="${name}">${list.map(([k, t]) => `<button type="button" class="bl-chip" data-k="${k}" aria-pressed="false">${t}</button>`).join('')}</div>${MULTI.has(name) && list.some(([k]) => k === 'other') ? `<div class="bl-other" data-other="${name}" hidden>
       <div class="bl-other-add"><input maxlength="40" placeholder="${OTHER_HINT[name] || 'What else?'}" aria-label="Other ${name}: type one and tap Add" autocomplete="off" enterkeyhint="done"><button type="button" class="btn btn-fire">Add</button></div>
       <ul class="bl-other-items"></ul></div>` : ''}`;
-const OTHER_HINT = { meat: 'e.g. lamb ribs', sides: 'e.g. coleslaw', starters: 'e.g. halloumi' };
+const OTHER_HINT = { meat: 'e.g. boerewors, lamb chops, netvet burgers', sides: 'e.g. pap, potato salad, roosterkoek', starters: 'e.g. biltong, nachos' };
 const OTHER_MAX = 10; // items per list
 function otherList(e, q) {
   const v = e.other?.[q];
@@ -67,6 +92,9 @@ function otherList(e, q) {
   return list.filter((t) => typeof t === 'string' && t.trim()).map((t) => t.trim());
 }
 const cap = (t) => t.replace(/^./, (c) => c.toUpperCase());
+// The recipe book's list for a typed dish, only when it adds something beyond the dish itself.
+const recipeFor = (x) => { const r = ingredientsFor(x); return r && !(r.length === 1 && r[0].toLowerCase() === x.trim().toLowerCase()) ? r : null; };
+const labelOf = (list, k) => list.find(([key]) => key === k)?.[1] || '';
 
 // Answered on another phone? Fetch today's and yesterday's answers once per visit, then redraw the card.
 function syncFromAccount(view) {
@@ -120,18 +148,19 @@ function planMeat(host, ask, view) {
   host.innerHTML = `<section class="card braai-ask">
       <p class="eyebrow">Braai plans · today</p>
       <h2>${a.plan === 'yes' ? 'Lekker! What' : 'What'}'s on the menu?</h2>
-      <h3>On the fire</h3>${chips('meat', MEAT)}
-      <h3>Sides</h3>${chips('sides', SIDES)}
-      <h3>Starters</h3>${chips('starters', STARTERS)}
-      <label class="bc-shop-add bl-shop"><input type="checkbox" id="blShop" checked><span>🛒 Add the food to my shopping list</span></label>
+      <h3>On the fire</h3>${foodBox('meat')}
+      <h3>Sides</h3>${foodBox('sides')}
+      <h3>Starters</h3>${foodBox('starters')}
+      <div class="bc-shop" id="blShopBox"></div>
       <button class="btn btn-fire wide" id="blSave">Save</button>
       <p class="err" id="blErr" role="alert"></p>
       <button class="link bl-skip" id="blSkip">Not sure yet</button>
     </section>`;
-  bindChips(host, a);
+  const shop = shopBox(host.querySelector('#blShopBox'), a);
+  bindChips(host, a, shop.draw);
   host.querySelector('#blSave').onclick = () => {
     const entry = addFood({ plan: a.plan }, a);
-    if (host.querySelector('#blShop')?.checked) addItems(shopNames(entry), 'Today braai');
+    shop.commit(entry, 'Today braai');
     savePlanNow(host, ask, view, entry);
   };
   host.querySelector('#blSkip').onclick = () => savePlanNow(host, ask, view, { plan: a.plan });
@@ -158,6 +187,7 @@ function logAsk(host, ask, view) {
     const a = {};
     for (const [q] of FOOD) if (p[q]) a[q] = { ...p[q] };
     if (p.other) a.other = Object.fromEntries(FOOD.map(([q]) => [q, otherList(p, q)]));
+    asTyped(a);
     for (const q of ['time', 'people', 'fire']) if (p[q]) a[q] = p[q];
     draft = { kind: 'log', day: ask.day, step: 'details', a };
     details(host, ask, view);
@@ -204,22 +234,36 @@ async function saveLog(host, ask, view, entry) {
 /* ---------- shared ---------- */
 // Copies the ticked food (meat, sides, starters) into an entry to save.
 const addFood = (entry, a) => {
-  for (const [q] of FOOD) if (a[q] && Object.keys(a[q]).length) entry[q] = a[q];
   const other = {};
   for (const [q] of FOOD) {
     // Typed but not yet added with the Add button? Keep it too.
     const pending = (a.pending?.[q] || '').trim();
     const list = [...otherList(a, q)];
     if (pending && !list.some((t) => t.toLowerCase() === pending.toLowerCase())) list.push(pending);
-    if (a[q]?.other && list.length) other[q] = list.slice(0, OTHER_MAX).map((t) => t.slice(0, 40));
+    if (list.length) { other[q] = list.slice(0, OTHER_MAX).map((t) => t.slice(0, 40)); entry[q] = { other: true }; }
   }
   if (Object.keys(other).length) entry.other = other;
   return entry;
 };
 // The three food questions, with headings for "planning" or "how was it".
-const foodQs = (tag, past) => `<${tag}>${past ? 'What went on the fire?' : "What's going on the fire?"}</${tag}>${chips('meat', MEAT)}
-      <${tag}>Sides</${tag}>${chips('sides', SIDES)}
-      <${tag}>Starters</${tag}>${chips('starters', STARTERS)}`;
+const foodQs = (tag, past) => `<${tag}>${past ? 'What went on the fire?' : "What's going on the fire?"}</${tag}>${foodBox('meat')}
+      <${tag}>Sides</${tag}>${foodBox('sides')}
+      <${tag}>Starters</${tag}>${foodBox('starters')}`;
+// A food section: type what you're having, tap Add, repeat.
+const foodBox = (q) => `<div class="bl-other always" data-other="${q}">
+      <div class="bl-other-add"><input maxlength="40" placeholder="${OTHER_HINT[q]}" aria-label="${{ meat: 'On the fire', sides: 'Sides', starters: 'Starters' }[q]}: type one and tap Add" autocomplete="off" enterkeyhint="done"><button type="button" class="btn btn-fire">Add</button></div>
+      <ul class="bl-other-items"></ul></div>`;
+// Older plans and braais used food buttons (e.g. meat.wors); show those as typed items so they can be edited.
+function asTyped(a) {
+  for (const [q, list] of FOOD) {
+    const typed = otherList(a, q);
+    const fromButtons = Object.keys(a[q] || {}).filter((k) => k !== 'other').map((k) => plain(labelOf(q === 'meat' ? [...list, ...OLD_MEAT] : list, k))).filter(Boolean);
+    const all = [...new Set([...fromButtons, ...typed])];
+    a.other = { ...(a.other || {}), [q]: all };
+    a[q] = all.length ? { other: true } : undefined;
+  }
+  return a;
+}
 
 function bindChips(host, a, onChange) {
   const paint = () => {
@@ -227,15 +271,15 @@ function bindChips(host, a, onChange) {
       const q = g.dataset.q;
       g.querySelectorAll('.bl-chip').forEach((c) => c.setAttribute('aria-pressed', String(MULTI.has(q) ? !!a[q]?.[c.dataset.k] : a[q] === c.dataset.k)));
     });
-    host.querySelectorAll('.bl-other').forEach((box) => { box.hidden = !a[box.dataset.other]?.other; });
+    host.querySelectorAll('.bl-other:not(.always)').forEach((box) => { box.hidden = !a[box.dataset.other]?.other; });
   };
   // "Other": type one item, tap Add (or Enter), repeat. Each added item gets an ✕ to remove it.
   host.querySelectorAll('.bl-other').forEach((box) => {
     const q = box.dataset.other, inp = box.querySelector('input'), ul = box.querySelector('.bl-other-items');
     const items = () => otherList(a, q);
-    const set = (list) => { a.other = { ...(a.other || {}), [q]: list }; draw(); onChange?.(); };
+    const set = (list) => { a.other = { ...(a.other || {}), [q]: list }; a[q] = list.length ? { other: true } : undefined; draw(); onChange?.(); };
     const draw = () => {
-      ul.innerHTML = items().map((t, i) => `<li>${esc(t)}<button type="button" data-i="${i}" aria-label="Remove ${esc(t)}">✕</button></li>`).join('');
+      ul.innerHTML = items().map((t, i) => `<li>${esc(t)}${recipeFor(t) ? ' <small title="In the recipe book">📖</small>' : ''}<button type="button" data-i="${i}" aria-label="Remove ${esc(t)}">✕</button></li>`).join('');
       ul.querySelectorAll('[data-i]').forEach((b) => b.onclick = () => set(items().filter((_, i) => i !== +b.dataset.i)));
       inp.disabled = items().length >= OTHER_MAX;
       inp.placeholder = inp.disabled ? 'That\'s the most for one list' : items().length ? 'Add another…' : (OTHER_HINT[q] || 'What else?');
@@ -339,7 +383,7 @@ function draw() {
     const t = FOOD.flatMap(([q, list]) => {
       const cls = `bc-tag${q === 'meat' ? '' : ' ' + q}`;
       return Object.keys(e[q] || {}).flatMap((k) => (k === 'other' && otherList(e, q).length
-        ? otherList(e, q).map((x) => `<span class="${cls}">➕ ${esc(cap(x))}</span>`)
+        ? otherList(e, q).map((x) => `<span class="${cls}">${esc(cap(x))}</span>`)
         : [`<span class="${cls}">${label(q === 'meat' ? [...list, ...OLD_MEAT] : list, k)}</span>`]));
     }).join('');
     return t ? `<div class="bc-tags">${t}</div>` : '';
@@ -393,6 +437,7 @@ function planner(box, day) {
   const had = cal.plans[day] && cal.plans[day].plan !== 'no' ? cal.plans[day] : null;
   const a = had ? { ...keepPlan(had) } : { plan: 'yes' };
   for (const [q] of FOOD) if (a[q]) a[q] = { ...a[q] };
+  asTyped(a);
   if (a.plan === 'no') a.plan = 'yes';
   const fc = cal.forecast(day);
   box.innerHTML = `<div class="bc-plan">
@@ -408,19 +453,8 @@ function planner(box, day) {
       <p class="err" id="bcErr" role="alert"></p>
       <div class="bc-plan-foot">${had ? '<button class="link danger" id="bcDel">Cancel this braai</button>' : ''}<button class="link" id="bcClose">Close</button></div>
     </div>`;
-  let addToList = true;
-  const drawShop = () => {
-    const need = shopNames(a), have = new Set(onList(need)), missing = need.filter((n) => !have.has(n));
-    const count = store.shopping().filter((i) => !i.done).length;
-    box.querySelector('#bcShop').innerHTML = `<h4>🛒 Shopping list</h4>
-      ${need.length ? `<ul>${need.map((n) => `<li class="${have.has(n) ? 'got' : ''}">${esc(n)}${have.has(n) ? '<small>on your list</small>' : ''}</li>`).join('')}</ul>
-        ${missing.length ? `<label class="bc-shop-add"><input type="checkbox" id="bcAdd" ${addToList ? 'checked' : ''}><span>Add ${missing.length === need.length ? 'these' : `the ${missing.length} missing`} to my shopping list when I save</span></label>` : '<p class="muted">✓ All on your shopping list.</p>'}`
-        : '<p class="muted">Tick the food and fire above and your shopping list makes itself.</p>'}
-      <a class="link" href="#/shop">Open my shopping list${count ? ` (${count} to buy)` : ''} →</a>`;
-    const cb = box.querySelector('#bcAdd'); if (cb) cb.onchange = () => { addToList = cb.checked; };
-  };
-  bindChips(box, a, drawShop);
-  drawShop();
+  const shop = shopBox(box.querySelector('#bcShop'), a);
+  bindChips(box, a, shop.draw);
   const busy = (on) => box.querySelectorAll('button').forEach((b) => { b.disabled = on; });
   const err = (t) => { box.querySelector('#bcErr').textContent = t; };
   box.querySelector('#bcClose').onclick = () => { cal.edit = null; draw(); };
@@ -430,7 +464,7 @@ function planner(box, day) {
     busy(true);
     try {
       await be.savePlan(day, entry);
-      if (addToList) addItems(shopNames(entry), `${day === dayKey(new Date()) ? 'Today' : niceDay(day)} braai`);
+      shop.commit(entry, `${day === dayKey(new Date()) ? 'Today' : niceDay(day)} braai`);
       cal.plans[day] = entry;
       localStorage.setItem(planKey(day), JSON.stringify(keepPlan(entry)));
       cal.edit = null; draw();

@@ -18,14 +18,22 @@ const specials = () => `
 
 const norm = (s) => s.trim().toLowerCase();
 
-// Adds items that aren't on the list yet. "note" says what they're for, e.g. "Sat 19 Dec braai".
-export function addItems(names, note = '') {
+// Adds items that aren't on the list yet. "note" says what they're for, e.g. "Sat 19 Dec braai";
+// "day" (YYYY-MM-DD) links them to that braai so cancelling it can take them off again.
+export function addItems(names, note = '', day = '') {
   const list = store.shopping();
   const have = new Set(list.map((i) => norm(i.name)));
   let added = 0;
-  for (const n of names) if (n.trim() && !have.has(norm(n))) { list.push({ id: crypto.randomUUID?.() || String(Math.random()), name: n.trim(), done: false, ...(note ? { for: note } : {}) }); have.add(norm(n)); added++; }
+  for (const n of names) if (n.trim() && !have.has(norm(n))) { list.push({ id: crypto.randomUUID?.() || String(Math.random()), name: n.trim(), done: false, ...(note ? { for: note } : {}), ...(day ? { day } : {}) }); have.add(norm(n)); added++; }
   store.setShopping(list);
   return added;
+}
+// Takes a cancelled braai's items off the list (the ones still to buy). Older items only have the note.
+export function removeFor(day, notes = []) {
+  const list = store.shopping();
+  const keep = list.filter((i) => i.done || !(i.day === day || (!i.day && i.for && notes.includes(i.for))));
+  store.setShopping(keep);
+  return list.length - keep.length;
 }
 // Which of these names are already on the list (and not ticked off as bought).
 export function onList(names) {

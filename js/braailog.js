@@ -5,7 +5,7 @@
 // Plans are kept at users/{uid}/plans/{day}, the braai log at users/{uid}/braais/{day}.
 import * as be from './backend.js';
 import { signedInHint } from './account.js';
-import { addItems, onList } from './shop.js';
+import { addItems, onList, removeFor } from './shop.js';
 import { store } from './store.js';
 import { BUTTONS, ingredientsFor } from './recipes.js';
 
@@ -58,7 +58,7 @@ function shopBox(el, a) {
       draw();
     });
   };
-  const commit = (entry, note) => addItems([...pick], note);
+  const commit = (entry, day) => addItems([...pick], `${niceDay(day)} braai`, day);
   draw();
   return { draw, commit };
 }
@@ -165,7 +165,7 @@ function planMeat(host, ask, view) {
   bindChips(host, a, shop.draw);
   host.querySelector('#blSave').onclick = () => {
     const entry = addFood({ plan: a.plan }, a);
-    shop.commit(entry, 'Today braai');
+    shop.commit(entry, ask.day);
     savePlanNow(host, ask, view, entry);
   };
   host.querySelector('#blSkip').onclick = () => savePlanNow(host, ask, view, { plan: a.plan });
@@ -422,6 +422,7 @@ function draw() {
       <div class="bc-nav"><button class="btn ghost" id="bcPrev" aria-label="Previous month">‹</button><b>${MONTHS[M - 1]} ${Y}</b><button class="btn ghost" id="bcNext" aria-label="Next month">›</button></div>
       <div class="bc-grid">${cells}</div>
       <p class="muted bc-hint">Tap today or a day ahead to plan a braai.</p>
+      ${cal.note ? `<p class="bc-note" role="status">✓ ${esc(cal.note)}</p>` : ''}
       <div id="bcEdit"></div>
       ${upcoming.length ? `<h4 class="bc-h">Coming up</h4><ul class="bc-list">${upcoming.map(upRow).join('')}</ul>` : ''}
       ${month.length ? `<h4 class="bc-h">Braais in ${MONTHS[M - 1]}</h4><ul class="bc-list">${month.map(row).join('')}</ul>`
@@ -435,6 +436,7 @@ function draw() {
     else if (day >= today && !all[day]) { cal.edit = day; cal.pick = null; if (day.slice(0, 7) !== calMonth) calMonth = day.slice(0, 7); draw(); el.querySelector('#bcEdit')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
   };
   el.querySelectorAll('.bc-day[data-day], .bc-open[data-day]').forEach((b) => b.onclick = () => open(b.dataset.day));
+  cal.note = '';
   if (edit) planner(el.querySelector('#bcEdit'), edit);
 }
 
@@ -469,7 +471,7 @@ function planner(box, day) {
     busy(true);
     try {
       await be.savePlan(day, entry);
-      shop.commit(entry, `${day === dayKey(new Date()) ? 'Today' : niceDay(day)} braai`);
+      shop.commit(entry, day);
       cal.plans[day] = entry;
       localStorage.setItem(planKey(day), JSON.stringify(keepPlan(entry)));
       cal.edit = null; draw();
@@ -481,7 +483,10 @@ function planner(box, day) {
       await be.deletePlan(day);
       delete cal.plans[day];
       localStorage.removeItem(planKey(day));
-      cal.edit = null; draw();
+      // Its shopping (still to buy) comes off the list too.
+      const gone = removeFor(day, [`${niceDay(day)} braai`, ...(day === dayKey(new Date()) ? ['Today braai'] : [])]);
+      cal.edit = null; cal.note = `Braai on ${niceDay(day)} cancelled${gone ? `, and ${gone} item${gone === 1 ? '' : 's'} taken off your shopping list` : ''}.`;
+      draw();
     } catch { busy(false); err('Could not cancel it. Check your connection and try again.'); }
   });
 }

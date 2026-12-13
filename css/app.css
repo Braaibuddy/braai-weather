@@ -560,8 +560,15 @@ html.gate-open body > :not(.gate) { visibility: hidden; }
 .bl-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .bl-chip { border: 1.5px solid var(--line); background: var(--surface); color: var(--text); font: 500 14px var(--body); padding: 7px 11px; border-radius: 999px; cursor: pointer; }
 .bl-chip[aria-pressed="true"] { border-color: var(--flame); background: rgba(242, 90, 61, .18); }
-.bl-other { width: 100%; box-sizing: border-box; margin-top: 2px; padding: 9px 12px; border-radius: 10px; border: 1.5px solid var(--flame); background: var(--surface); color: var(--text); font: 500 15px var(--body); }
-.bl-other::placeholder { color: var(--muted); }
+.bl-other { padding: 8px; border-radius: 12px; border: 1.5px solid var(--flame); background: var(--surface); }
+.bl-other-add { display: flex; gap: 6px; }
+.bl-other-add input { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg2); color: var(--text); font: 500 15px var(--body); }
+.bl-other-add input::placeholder { color: var(--muted); }
+.bl-other-add .btn { padding: 8px 16px; min-height: 0; }
+.bl-other-items { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.bl-other-items:not(:empty) { margin-top: 8px; }
+.bl-other-items li { display: inline-flex; align-items: center; gap: 4px; padding: 5px 6px 5px 11px; border-radius: 999px; background: rgba(242, 90, 61, .18); border: 1px solid var(--flame); font-size: 14px; }
+.bl-other-items button { border: 0; background: none; color: var(--muted); font-size: 13px; padding: 2px 5px; cursor: pointer; border-radius: 50%; }
 .bl-skip { align-self: center; font-size: 13px; color: var(--muted); }
 .bcal h3 { margin: 0 0 10px; }
 .bc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }

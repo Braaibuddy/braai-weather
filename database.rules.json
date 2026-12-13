@@ -127,13 +127,22 @@
             },
             "other": {
               "meat": {
-                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+                ".validate": "newData.hasChildren()",
+                "$i": {
+                  ".validate": "$i.matches(/^[0-9]$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+                }
               },
               "sides": {
-                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+                ".validate": "newData.hasChildren()",
+                "$i": {
+                  ".validate": "$i.matches(/^[0-9]$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+                }
               },
               "starters": {
-                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+                ".validate": "newData.hasChildren()",
+                "$i": {
+                  ".validate": "$i.matches(/^[0-9]$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+                }
               },
               "$other": {
                 ".validate": false
@@ -185,13 +194,22 @@
             },
             "other": {
               "meat": {
-                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+                ".validate": "newData.hasChildren()",
+                "$i": {
+                  ".validate": "$i.matches(/^[0-9]$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+                }
               },
               "sides": {
-                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+                ".validate": "newData.hasChildren()",
+                "$i": {
+                  ".validate": "$i.matches(/^[0-9]$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+                }
               },
               "starters": {
-                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+                ".validate": "newData.hasChildren()",
+                "$i": {
+                  ".validate": "$i.matches(/^[0-9]$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+                }
               },
               "$other": {
                 ".validate": false

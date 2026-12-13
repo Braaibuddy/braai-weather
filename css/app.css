@@ -628,10 +628,12 @@ html.gate-open body > :not(.gate) { visibility: hidden; }
 .bs-group > b small { font-weight: 500; color: var(--muted); font-size: 11.5px; }
 .bs-item { display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 3px 0 3px 4px; cursor: pointer; }
 .bs-item input { accent-color: var(--flame); width: 17px; height: 17px; margin: 0; }
-.bs-item input:not(:checked) + span { color: var(--muted); text-decoration: line-through; }
+.bs-item input:checked:not([disabled]) + span { font-weight: 600; }
 .bs-item.got span { color: var(--muted); }
 .bs-item small { font-size: 11px; color: #7cc36a; }
 .bs-item.got small::before { content: '✓ '; }
+.bs-group > b { display: flex; align-items: baseline; gap: 6px; }
+.bs-all { margin-left: auto; font-size: 12.5px; font-weight: 500; }
 .bs-sum { margin: 4px 0 0 !important; font-size: 13.5px; }
 .bl-other-items small { font-size: 12px; }
 .bc-shop .link { font-size: 14px; align-self: flex-start; }

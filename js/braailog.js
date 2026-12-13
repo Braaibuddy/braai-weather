@@ -36,24 +36,29 @@ function buyGroups(a) {
   const seen = new Set();
   return groups.map((g) => ({ ...g, items: g.items.filter((n) => !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase())) })).filter((g) => g.items.length);
 }
-// The shopping list box: every item has a tick box (untick what you've got); ticked ones are added on save.
+// The shopping list box: tick what you need to buy (nothing is ticked to start); ticked ones go on the list when you save.
 function shopBox(el, a) {
-  const skip = new Set();
+  const pick = new Set();
   const draw = () => {
     const groups = buyGroups(a), all = groups.flatMap((g) => g.items), have = new Set(onList(all));
-    const adding = all.filter((n) => !have.has(n) && !skip.has(n)).length;
+    for (const n of [...pick]) if (!all.includes(n) || have.has(n)) pick.delete(n); // dropped from the menu
     const count = store.shopping().filter((i) => !i.done).length;
-    el.innerHTML = `<h4>🛒 Shopping list</h4>
-      ${groups.length ? `<p class="muted">Untick what you've already got. Ticked items go on your list when you save.</p>
-        ${groups.map((g) => `<div class="bs-group"><b>${esc(g.title)}${g.book ? ' <small>📖 recipe</small>' : ''}</b>
-          ${g.items.map((n) => `<label class="bs-item${have.has(n) ? ' got' : ''}"><input type="checkbox" data-n="${esc(n)}" ${have.has(n) ? 'checked disabled' : skip.has(n) ? '' : 'checked'}><span>${esc(n)}</span>${have.has(n) ? '<small>on your list</small>' : ''}</label>`).join('')}</div>`).join('')}
-        <p class="bs-sum">${adding ? `<b>${adding}</b> item${adding === 1 ? '' : 's'} will be added` : 'Nothing new to add'}</p>`
-        : '<p class="muted">Tick the food and fire above, or type a dish like "netvet burgers", and your shopping list makes itself.</p>'}
+    el.innerHTML = `<h4>🛒 Add to my shopping list</h4>
+      ${groups.length ? `<p class="muted">Tick what you need to buy. It goes on your shopping list when you save.</p>
+        ${groups.map((g, gi) => { const open = g.items.filter((n) => !have.has(n)); const allIn = open.length && open.every((n) => pick.has(n));
+          return `<div class="bs-group"><b>${esc(g.title)}${g.book ? ' <small>📖 recipe</small>' : ''}${open.length > 1 ? `<button type="button" class="link bs-all" data-g="${gi}">${allIn ? 'Untick all' : 'Tick all'}</button>` : ''}</b>
+          ${g.items.map((n) => `<label class="bs-item${have.has(n) ? ' got' : ''}"><input type="checkbox" data-n="${esc(n)}" ${have.has(n) ? 'checked disabled' : pick.has(n) ? 'checked' : ''}><span>${esc(n)}</span>${have.has(n) ? '<small>on your list</small>' : ''}</label>`).join('')}</div>`; }).join('')}
+        <p class="bs-sum">${pick.size ? `<b>${pick.size}</b> item${pick.size === 1 ? '' : 's'} will go on your shopping list` : 'Nothing ticked yet'}</p>`
+        : '<p class="muted">Type what you\'re braaiing above, like "netvet burgers", and pick what to buy here.</p>'}
       <a class="link" href="#/shop">Open my shopping list${count ? ` (${count} to buy)` : ''} →</a>`;
-    el.querySelectorAll('input[data-n]:not([disabled])').forEach((cb) => cb.onchange = () => { if (cb.checked) skip.delete(cb.dataset.n); else skip.add(cb.dataset.n); draw(); });
+    el.querySelectorAll('input[data-n]:not([disabled])').forEach((cb) => cb.onchange = () => { if (cb.checked) pick.add(cb.dataset.n); else pick.delete(cb.dataset.n); draw(); });
+    el.querySelectorAll('.bs-all').forEach((btn) => btn.onclick = () => {
+      const open = groups[+btn.dataset.g].items.filter((n) => !have.has(n)), allIn = open.every((n) => pick.has(n));
+      for (const n of open) if (allIn) pick.delete(n); else pick.add(n);
+      draw();
+    });
   };
-  // Adds the ticked items for what was saved (includes a dish typed but not yet added with the Add button).
-  const commit = (entry, note) => addItems(buyGroups(entry).flatMap((g) => g.items).filter((n) => !skip.has(n)), note);
+  const commit = (entry, note) => addItems([...pick], note);
   draw();
   return { draw, commit };
 }

@@ -2,6 +2,7 @@ import { analyse, fmtWindow, pad, clamp, planB } from './score.js';
 import { fetchForecast, searchPlaces, reverseName } from './api.js';
 import { store } from './store.js';
 import { renderShop } from './shop.js';
+import { startShopSync, pullShopping } from './shopsync.js';
 import { renderPlay, cleanupPlay } from './play.js';
 import { renderTips } from './tips.js';
 import { startIntro, optionsHTML } from './intro.js';
@@ -298,6 +299,7 @@ async function renderAlerts(arg) {
         ${perm === 'granted' && !app ? '<button class="btn" id="testN">Test</button>' : ''}
       </div>
       ${perm === 'granted' && pushOK && online() ? `<label class="toggle"><input type="checkbox" id="pushDaily" data-push ${s.pushDaily !== false ? 'checked' : ''}><span>Morning braai alert at 08:00, even when Braaicast is closed (for ${esc(state.loc?.name || 'your place')})</span></label>
+      <label class="toggle"><input type="checkbox" id="pushBraai" data-push ${s.pushBraai !== false ? 'checked' : ''}><span>Braai reminders 📅 at 18:00 the day before a braai you've planned, and at 07:00 on the day with your shopping list</span></label>
       <label class="toggle"><input type="checkbox" id="pushFun" data-push ${s.pushFun !== false ? 'checked' : ''}><span>Fun braai messages: 3 a day at random times between 10:00 and 18:00 🔥</span></label>` : ''}
       ${app ? '' : `<label class="toggle"><input type="checkbox" id="localDaily" ${s.localDaily ? 'checked' : ''}><span>Show today's score when I open the app (once a day)</span></label>`}
       <label class="range">Great-day reminder threshold <b id="thrV">${s.threshold.toFixed(1)}</b>
@@ -333,7 +335,7 @@ function bindAlerts() {
   const save = (patch) => store.setSettings({ ...store.settings(), ...patch });
   $('#enableN')?.addEventListener('click', async () => {
     const p = await askPermission();
-    if (p === 'granted') { save({ pushDaily: true, pushFun: true }); await subscribePush().catch(() => {}); await syncPush(state.loc, store.settings()).catch(() => {}); maybeLocalNotify(true); }
+    if (p === 'granted') { save({ pushDaily: true, pushFun: true, pushBraai: true }); await subscribePush().catch(() => {}); await syncPush(state.loc, store.settings()).catch(() => {}); maybeLocalNotify(true); }
     route();
   });
   $('#testN')?.addEventListener('click', () => maybeLocalNotify(true));
@@ -359,7 +361,7 @@ function bindAlerts() {
     const key = e.target.id, on = e.target.checked; e.target.disabled = true;
     save({ [key]: on });
     const s2 = store.settings();
-    try { if (s2.pushDaily !== false || s2.pushFun !== false) await syncPush(state.loc, s2); else await removeThisPhone(); }
+    try { if (s2.pushDaily !== false || s2.pushFun !== false || s2.pushBraai !== false) await syncPush(state.loc, s2); else await removeThisPhone(); }
     catch { save({ [key]: !on }); e.target.checked = !on; alert('Could not change your alerts. Check your connection and try again.'); }
     e.target.disabled = false;
   }));
@@ -378,7 +380,7 @@ function signedOut(why) {
 // Keep this phone's morning alert in step with the place and setting it's for.
 function morningSync() {
   const s = store.settings();
-  if ((s.pushDaily !== false || s.pushFun !== false) && state.loc) syncPush(state.loc, s).catch(() => {});
+  if ((s.pushDaily !== false || s.pushFun !== false || s.pushBraai !== false) && state.loc) syncPush(state.loc, s).catch(() => {});
 }
 
 // Local notification with today's score: shown when the app opens, at most once a day.
@@ -471,7 +473,7 @@ async function route() {
   cleanupPlay();
   document.querySelectorAll('.tabs a').forEach((a) => a.classList.toggle('on', a.dataset.tab === tab));
   if (tab === 'day') view.innerHTML = renderDay(arg || todayStr());
-  else if (tab === 'shop') renderShop(view);
+  else if (tab === 'shop') { renderShop(view); pullShopping().then((changed) => { if (changed && (location.hash.split('/')[1] === 'shop')) renderShop(view); }); }
   else if (tab === 'play') renderPlay(view, [arg, arg2]);
   else if (tab === 'tips') renderTips(view, [arg]);
   else if (tab === 'alerts') { view.innerHTML = await renderAlerts(arg); bindAlerts(); bindInstall(); mountBraaiCalendar($('#braaiCal', view), braaiForecast); }
@@ -498,10 +500,11 @@ function applyTheme() {
 
 window.addEventListener('online', () => load(true));
 window.addEventListener('offline', () => { state.offline = true; setStatus(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); pullShopping(); } });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 listenForAlertTaps();
+startShopSync();
 applyTheme();
 // Everyone signs up first. A phone that's signed in opens straight away (works offline too)
 // and is checked in the background; anyone else sees the sign-up screen over the app.
@@ -517,3 +520,4 @@ else if (online() && !emailLink) {
 }
 route();
 load();
+if (!mustSignUp) pullShopping();

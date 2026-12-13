@@ -254,10 +254,52 @@ const addFood = (entry, a) => {
 const foodQs = (tag, past) => `<${tag}>${past ? 'What went on the fire?' : "What's going on the fire?"}</${tag}>${foodBox('meat')}
       <${tag}>Sides</${tag}>${foodBox('sides')}
       <${tag}>Starters</${tag}>${foodBox('starters')}`;
+// ---- Habits: learned from this person's own braai log and plans (nothing leaves the phone for this). ----
+const HABITS = 'braai:habits';
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const TIME_SAY = { morning: 'in the morning', lunch: 'at lunch', afternoon: 'in the afternoon', evening: 'in the evening', night: 'at night' };
+const loadHabits = () => { try { return JSON.parse(localStorage.getItem(HABITS) || 'null') || {}; } catch { return {}; } };
+// The most common answer, if it's at least 2 of them and 40% of all.
+const usualOf = (vals) => {
+  const n = {}; vals.filter(Boolean).forEach((v) => { n[v] = (n[v] || 0) + 1; });
+  const [top, c] = Object.entries(n).sort((x, y) => y[1] - x[1])[0] || [];
+  return top && c >= 2 && c / vals.length >= 0.4 ? top : null;
+};
+function learnHabits(all, plans) {
+  const braais = Object.entries(all || {}).filter(([, e]) => e?.braai);
+  const entries = [...braais.map(([, e]) => e), ...Object.values(plans || {}).filter((p) => p && p.plan !== 'no')];
+  // Food: everything they've had or planned, most often first (old food buttons count too).
+  const foods = {};
+  for (const [q, list] of FOOD) {
+    const n = {}, show = {};
+    for (const e of entries) {
+      const typed = otherList(e, q);
+      const old = Object.keys(e[q] || {}).filter((k) => k !== 'other').map((k) => plain(labelOf(q === 'meat' ? [...list, ...OLD_MEAT] : list, k))).filter(Boolean);
+      for (const t of new Set([...typed, ...old].map((x) => x.trim()).filter(Boolean))) { const k = t.toLowerCase(); n[k] = (n[k] || 0) + 1; show[k] = show[k] || cap(t); }
+    }
+    foods[q] = Object.entries(n).sort((x, y) => y[1] - x[1]).slice(0, 6).map(([k]) => show[k]);
+  }
+  const days = braais.map(([d]) => d);
+  const wd = days.length >= 3 ? usualOf(days.map((d) => String(toDate(d).getDay()))) : null;
+  const h = {
+    foods,
+    weekday: wd != null && days.filter((d) => String(toDate(d).getDay()) === wd).length >= 3 ? +wd : null,
+    time: days.length >= 3 ? usualOf(braais.map(([, e]) => e.time)) : null,
+    people: days.length >= 3 ? usualOf(braais.map(([, e]) => e.people)) : null,
+  };
+  localStorage.setItem(HABITS, JSON.stringify(h));
+  return h;
+}
+const habitLine = (h) => {
+  const bits = [h.weekday != null ? `on ${WEEKDAYS[h.weekday]}s` : '', h.time ? TIME_SAY[h.time] : '', h.people ? `for ${label(PEOPLE, h.people)} people` : ''].filter(Boolean);
+  return bits.length ? `You usually braai ${bits.join(', ')}.` : '';
+};
+
 // A food section: type what you're having, tap Add, repeat.
 const foodBox = (q) => `<div class="bl-other always" data-other="${q}">
       <div class="bl-other-add"><input maxlength="40" placeholder="${OTHER_HINT[q]}" aria-label="${{ meat: 'On the fire', sides: 'Sides', starters: 'Starters' }[q]}: type one and tap Add" autocomplete="off" enterkeyhint="done"><button type="button" class="btn btn-fire">Add</button></div>
-      <ul class="bl-other-items"></ul></div>`;
+      <ul class="bl-other-items"></ul>
+      <div class="bl-usual" hidden></div></div>`;
 // Older plans and braais used food buttons (e.g. meat.wors); show those as typed items so they can be edited.
 function asTyped(a) {
   for (const [q, list] of FOOD) {
@@ -283,7 +325,16 @@ function bindChips(host, a, onChange) {
     const q = box.dataset.other, inp = box.querySelector('input'), ul = box.querySelector('.bl-other-items');
     const items = () => otherList(a, q);
     const set = (list) => { a.other = { ...(a.other || {}), [q]: list }; a[q] = list.length ? { other: true } : undefined; draw(); onChange?.(); };
+    const usualBox = box.querySelector('.bl-usual');
     const draw = () => {
+      // "Your usual": what they've had before, one tap to add.
+      if (usualBox) {
+        const have = new Set(items().map((x) => x.toLowerCase()));
+        const usual = (loadHabits().foods?.[q] || []).filter((x) => !have.has(x.toLowerCase()));
+        usualBox.hidden = !usual.length || items().length >= OTHER_MAX;
+        usualBox.innerHTML = usual.length ? `<span>Your usual:</span>${usual.map((x) => `<button type="button" class="chip" data-u="${esc(x)}">+ ${esc(x)}</button>`).join('')}` : '';
+        usualBox.querySelectorAll('[data-u]').forEach((b) => b.onclick = () => set([...items(), b.dataset.u]));
+      }
       ul.innerHTML = items().map((t, i) => `<li>${esc(t)}${recipeFor(t) ? ' <small title="In the recipe book">📖</small>' : ''}<button type="button" data-i="${i}" aria-label="Remove ${esc(t)}">✕</button></li>`).join('');
       ul.querySelectorAll('[data-i]').forEach((b) => b.onclick = () => set(items().filter((_, i) => i !== +b.dataset.i)));
       inp.disabled = items().length >= OTHER_MAX;
@@ -353,7 +404,7 @@ export async function mountBraaiCalendar(el, forecast = () => '') {
   Object.keys(all).forEach((d) => localStorage.setItem(logKey(d), '1'));
   Object.entries(plans).forEach(([d, p]) => localStorage.setItem(planKey(d), JSON.stringify(keepPlan(p))));
   if (!calMonth) calMonth = dayKey(new Date()).slice(0, 7);
-  cal = { el, all, plans, forecast, pick: null, edit: null };
+  cal = { el, all, plans, forecast, pick: null, edit: null, habits: learnHabits(all, plans) };
   draw();
 }
 
@@ -367,6 +418,7 @@ function draw() {
   const meatCount = {};
   braais.forEach(([, e]) => Object.keys(e.meat || {}).filter((k) => MEAT.some(([m]) => m === k && m !== 'other')).forEach((k) => { meatCount[k] = (meatCount[k] || 0) + 1; }));
   const fav = Object.entries(meatCount).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const favFood = cal.habits?.foods?.meat?.[0] || (fav ? plain(label(MEAT, fav)) : '');
   const upcoming = Object.entries(plans).filter(([d, p]) => d >= today && p.plan !== 'no' && !all[d]).sort(([a], [b]) => (a < b ? -1 : 1));
 
   // Month grid, Monday first.
@@ -417,8 +469,9 @@ function draw() {
       ${braais.length ? `<div class="bc-stats">
         <div><b>${thisYear.length}</b><span>braai${thisYear.length === 1 ? '' : 's'} in ${Y}</span></div>
         <div><b>${avg.toFixed(1)}★</b><span>average</span></div>
-        <div><b>${fav ? label(MEAT, fav).split(' ')[0] : '–'}</b><span>${fav ? esc(label(MEAT, fav).split(' ').slice(1).join(' ')) : 'favourite'}</span></div>
+        <div><b>${favFood ? '🍖' : '–'}</b><span>${favFood ? esc(favFood) : 'favourite'}</span></div>
       </div>` : ''}
+      ${habitLine(cal.habits) ? `<p class="bc-habit">🔁 ${esc(habitLine(cal.habits))}</p>` : ''}
       <div class="bc-nav"><button class="btn ghost" id="bcPrev" aria-label="Previous month">‹</button><b>${MONTHS[M - 1]} ${Y}</b><button class="btn ghost" id="bcNext" aria-label="Next month">›</button></div>
       <div class="bc-grid">${cells}</div>
       <p class="muted bc-hint">Tap today or a day ahead to plan a braai.</p>
@@ -446,6 +499,8 @@ function planner(box, day) {
   for (const [q] of FOOD) if (a[q]) a[q] = { ...a[q] };
   asTyped(a);
   if (a.plan === 'no') a.plan = 'yes';
+  // A new plan starts from their usual time and number of people.
+  if (!had) { if (cal.habits?.time) a.time = cal.habits.time; if (cal.habits?.people) a.people = cal.habits.people; }
   const fc = cal.forecast(day);
   box.innerHTML = `<div class="bc-plan">
       <p class="eyebrow">${had ? 'Your braai plan' : 'Plan a braai'}</p>

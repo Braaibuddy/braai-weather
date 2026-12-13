@@ -61,21 +61,22 @@ export function privacyHTML() {
       <li>Your <b>name</b> for leaderboards and live games.</li>
       <li>Your <b>email address</b> and account ID, so you can sign in on any phone. With Google sign-in, Google tells us your email and name; we never see your Google password.</li>
       <li>Your <b>quiz scores</b>, and the scores and answers in live games you join.</li>
-      <li>Your <b>braai plans and braai log</b>: if you answer "Are you braaiing today?" or "Did you braai today?", the braais you plan (when, the food, sides and starters, how many people), when and what you braaied, on what, how many people, the weather, your star rating and whether our forecast was right. Only you can see it. We use it, without names, to make Braaicast better.</li>
+      <li>Your <b>braai plans and braai log</b>: if you answer "Are you braaiing today?" or "Did you braai today?", the braais you plan (when, the food, sides and starters, how many people), when and what you braaied, on what, how many people, the weather, your star rating and whether our forecast was right. Only you can see it. We use it to send your braai reminders and to suggest your usual food, day and time, and, without names, to make Braaicast better.</li>
+      <li>Your <b>shopping list</b>, so it's the same on all your phones and your braai reminders can say what's still to buy. Only you can see it.</li>
       <li>The <b>braai tips and recipes</b> you post, your comments, the star ratings you give, any post or comment you report, and the people you block.</li>
     </ul>
-    <h3>Morning alerts</h3>
-    <p>If you turn on alerts, we also keep your phone's alert address (made by your browser, not your number), the place you get the forecast for, and your alert settings, so we can send the morning braai alert and fun braai messages. Turning both off, signing out or deleting your account removes them.</p>
+    <h3>Alerts</h3>
+    <p>If you turn on alerts, we also keep your phone's alert address (made by your browser, not your number), the place you get the forecast for, and your alert settings, so we can send the morning braai alert, braai reminders and fun braai messages. Turning them all off, signing out or deleting your account removes them.</p>
     <h3>Why</h3>
     <p>To run your account, the daily quiz (one go per person per day), live games and morning alerts. That's it: no ads, and we don't sell or share your details.</p>
     <h3>Who can see it</h3>
     <p>Other players see your name and scores on leaderboards and in games, and your name with your tips, recipes and comments (but not which stars you gave, what you reported or who you blocked). The Top Braaier of the week is shown to everyone and announced by push message. Your email is never shown to other players; only you and the app's owner can see it.</p>
     <h3>Where it's stored</h3>
-    <p>With Google Firebase, in Belgium (EU). Your saved places, shopping list and settings stay on your phone.</p>
+    <p>With Google Firebase, in Belgium (EU). Your saved places and settings stay on your phone.</p>
     <h3>Your location</h3>
     <p>When you search a place or tap "Use my location", the place's coordinates go to <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> to get the forecast. We don't store your location on our servers, except the place you get morning alerts for.</p>
     <h3>Your rights</h3>
-    <p>You can change your name or delete your account any time on the <b>Me</b> tab. You can delete your own tips and comments any time. Deleting your account removes your name, email, account, braai plans and log, tips, comments and ratings. Your old quiz scores stay on past leaderboards as "${be.FORMER}". Under POPIA you can also ask what we hold about you, or ask us to correct it.</p>
+    <p>You can change your name or delete your account any time on the <b>Me</b> tab. You can delete your own tips and comments any time. Deleting your account removes your name, email, account, braai plans and log, shopping list, tips, comments and ratings. Your old quiz scores stay on past leaderboards as "${be.FORMER}". Under POPIA you can also ask what we hold about you, or ask us to correct it.</p>
     ${CONTACT_EMAIL ? `<p>Questions: <a href="mailto:${esc(CONTACT_EMAIL)}">${esc(CONTACT_EMAIL)}</a></p>` : ''}`;
 }
 

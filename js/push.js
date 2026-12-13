@@ -44,8 +44,8 @@ async function idFor(endpoint) {
   return [...new Uint8Array(h)].slice(0, 10).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-// Save (or refresh) this phone's alerts: settings.pushDaily (08:00 score) and settings.pushFun
-// (three fun messages a day). Skips the write when nothing changed.
+// Save (or refresh) this phone's alerts: settings.pushDaily (08:00 score), settings.pushFun
+// (three fun messages a day) and settings.pushBraai (reminders for braais you've planned). Skips the write when nothing changed.
 export async function syncPush(loc, settings) {
   if (!be.online() || !pushSupported() || (await permission()) !== 'granted' || !loc) return false;
   const acct = await be.currentAccount();
@@ -57,7 +57,7 @@ export async function syncPush(loc, settings) {
     ...address,
     lat: Math.round(loc.lat * 1000) / 1000, lon: Math.round(loc.lon * 1000) / 1000,
     place: String(loc.name || 'Your place').slice(0, 60), threshold: +settings.threshold || 8,
-    daily: settings.pushDaily !== false, fun: settings.pushFun !== false,
+    daily: settings.pushDaily !== false, fun: settings.pushFun !== false, braai: settings.pushBraai !== false,
   };
   const key = `${acct.uid}|${JSON.stringify(data)}`;
   if (localStorage.getItem(SYNCED) === key) return true;

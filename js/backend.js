@@ -225,6 +225,19 @@ export async function savePlan(day, entry) {
   await m.set(m.ref(db, `users/${uid}/plans/${day}`), { ...entry, at: m.serverTimestamp() });
 }
 
+/* ---------- shopping list ---------- */
+// Kept with the account too (users/{uid}/shopping = { at, items: [...] }), so it's the same on every
+// phone and the braai reminders can say what's still to buy. "at" is when it last changed (phone time).
+export async function myShopping() {
+  const { db, uid, m } = await connect();
+  const s = await m.get(m.ref(db, `users/${uid}/shopping`));
+  return s.exists() ? s.val() : null;
+}
+export async function saveShopping(at, items) {
+  const { db, uid, m } = await connect();
+  await m.set(m.ref(db, `users/${uid}/shopping`), { at, items });
+}
+
 /* ---------- morning alerts ---------- */
 // One entry per phone, under the player's account. Only the GitHub morning job (admin) reads them all.
 export async function savePush(id, data) {

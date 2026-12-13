@@ -11,7 +11,10 @@ export const store = {
   forecast: (id) => get(`fc:${id}`, null),
   setForecast: (id, data) => set(`fc:${id}`, { at: Date.now(), data }),
   shopping: () => get('shopping', []),
-  setShopping: (s) => set('shopping', s),
+  // Changing the list also tells the account sync (shopsync.js), unless it came from the account.
+  setShopping: (s) => { set('shopping', s); store.onShoppingChange?.(); },
+  putShopping: (s) => set('shopping', s),
+  onShoppingChange: null,
   settings: () => ({ theme: 'auto', threshold: 8, localDaily: true, ...get('settings', {}) }),
   setSettings: (s) => set('settings', s),
   lastLocalNotify: () => get('lastNotify', ''),

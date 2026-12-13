@@ -34,14 +34,18 @@ export function toBuy(shopping, day) {
   return { braai: items.filter((i) => i.day === day || (!i.day && i.f === label)).map((i) => i.n), all: items.map((i) => i.n) };
 }
 
-// The weekday someone usually braais on: at least 3 braais in the last 16 weeks, and 40% of them on that day.
-export function habit(braais, today) {
-  const from = addDays(today, -112);
-  const days = Object.entries(braais || {}).filter(([d, e]) => e?.braai && d >= from && d <= today).map(([d]) => weekday(d));
-  if (days.length < 3) return null;
-  const count = Array(7).fill(0); days.forEach((w) => count[w]++);
-  const top = count.indexOf(Math.max(...count));
-  return count[top] >= 3 && count[top] / days.length >= 0.4 ? top : null;
+// The weekday someone usually braais on, over the last 16 weeks (same as the app's habit line):
+// a braai they had counts 2, a plan counts 1 once they've made 3 or more; it needs 5 and 40% of all.
+export function habit(braais, today, plans = {}) {
+  const from = addDays(today, -112), inRange = (d) => d >= from && d <= today;
+  const had = Object.entries(braais || {}).filter(([d, e]) => e?.braai && inRange(d)).map(([d]) => d);
+  const planned = Object.entries(plans || {}).filter(([d, p]) => p && p.plan !== 'no' && inRange(d) && !braais?.[d]).map(([d]) => d);
+  const pw = planned.length >= 3 ? 1 : 0;
+  const count = Array(7).fill(0);
+  had.forEach((d) => { count[weekday(d)] += 2; });
+  planned.forEach((d) => { count[weekday(d)] += pw; });
+  const total = count.reduce((t, c) => t + c, 0), top = count.indexOf(Math.max(...count));
+  return total && count[top] >= 5 && count[top] / total >= 0.4 ? top : null;
 }
 
 const scoreBit = (d, place) => (d?.score != null ? `Braai score ${d.score.toFixed(1)}${d.window ? `, best ${fmtWindow(d.window)}` : ''} in ${place}` : '');
@@ -73,7 +77,7 @@ export function messagesFor({ mode, today, plans = {}, braais = {}, shopping = n
     return [{ title: `📅 Braai tomorrow${p.time ? ` ${TIME[p.time] || ''}`.trimEnd() : ''} (${niceDay(tomorrow)})`, body: bits.join(' ') || 'Plan the food and fire on Braaicast.', tag: `braai-plan-${tomorrow}`, url: `${appUrl}#/${buy.braai.length ? 'shop' : 'alerts'}` }];
   }
   // Nudge: two days ahead is their usual braai day, nothing planned around it, and the weather's good.
-  const target = addDays(today, 2), w = habit(braais, today), d = fc(target);
+  const target = addDays(today, 2), w = habit(braais, today, plans), d = fc(target);
   if (w == null || weekday(target) !== w || ok(plans[target]) || ok(plans[tomorrow]) || !d || d.score == null || d.score < 6.5) return [];
   return [{
     title: `📅 ${DOW[w]} braai?`,

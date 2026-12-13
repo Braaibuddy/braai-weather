@@ -36,18 +36,23 @@ function buyGroups(a) {
   const seen = new Set();
   return groups.map((g) => ({ ...g, items: g.items.filter((n) => !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase())) })).filter((g) => g.items.length);
 }
-// The shopping list box: tick what you need to buy (nothing is ticked to start); ticked ones go on the list when you save.
-function shopBox(el, a) {
-  const pick = new Set();
+// The shopping list box: tick what you need to buy; ticked ones go on the list when you save.
+// What you usually buy for a braai (learned from your plans) starts ticked, marked "usually".
+// "bought" is what this plan already put on the list before (kept with the plan as plan.buy).
+function shopBox(el, a, bought = []) {
+  const pick = new Set(), seen = new Set();
+  bought = Array.isArray(bought) ? bought : Object.values(bought || {});
+  const usual = new Set((loadHabits().buys || []).map((n) => n.toLowerCase()));
   const draw = () => {
     const groups = buyGroups(a), all = groups.flatMap((g) => g.items), have = new Set(onList(all));
+    for (const n of all) if (!seen.has(n)) { seen.add(n); if (usual.has(n.toLowerCase()) && !have.has(n)) pick.add(n); }
     for (const n of [...pick]) if (!all.includes(n) || have.has(n)) pick.delete(n); // dropped from the menu
     const count = store.shopping().filter((i) => !i.done).length;
     el.innerHTML = `<h4>🛒 Add to my shopping list</h4>
       ${groups.length ? `<p class="muted">Tick what you need to buy. It goes on your shopping list when you save.</p>
         ${groups.map((g, gi) => { const open = g.items.filter((n) => !have.has(n)); const allIn = open.length && open.every((n) => pick.has(n));
           return `<div class="bs-group"><b>${esc(g.title)}${g.book ? ' <small>📖 recipe</small>' : ''}${open.length > 1 ? `<button type="button" class="link bs-all" data-g="${gi}">${allIn ? 'Untick all' : 'Tick all'}</button>` : ''}</b>
-          ${g.items.map((n) => `<label class="bs-item${have.has(n) ? ' got' : ''}"><input type="checkbox" data-n="${esc(n)}" ${have.has(n) ? 'checked disabled' : pick.has(n) ? 'checked' : ''}><span>${esc(n)}</span>${have.has(n) ? '<small>on your list</small>' : ''}</label>`).join('')}</div>`; }).join('')}
+          ${g.items.map((n) => `<label class="bs-item${have.has(n) ? ' got' : ''}"><input type="checkbox" data-n="${esc(n)}" ${have.has(n) ? 'checked disabled' : pick.has(n) ? 'checked' : ''}><span>${esc(n)}</span>${have.has(n) ? '<small>on your list</small>' : usual.has(n.toLowerCase()) ? '<small class="usual">usually</small>' : ''}</label>`).join('')}</div>`; }).join('')}
         <p class="bs-sum">${pick.size ? `<b>${pick.size}</b> item${pick.size === 1 ? '' : 's'} will go on your shopping list` : 'Nothing ticked yet'}</p>`
         : '<p class="muted">Type what you\'re braaiing above, like "netvet burgers", and pick what to buy here.</p>'}
       <a class="link" href="#/shop">Open my shopping list${count ? ` (${count} to buy)` : ''} →</a>`;
@@ -59,8 +64,10 @@ function shopBox(el, a) {
     });
   };
   const commit = (entry, day) => addItems([...pick], `${niceDay(day)} braai`, day);
+  // Everything this plan has put on the list, so the app learns what you usually buy.
+  const buys = () => [...new Set([...bought, ...pick])].slice(0, 30).map((n) => n.slice(0, 60));
   draw();
-  return { draw, commit };
+  return { draw, commit, buys };
 }
 export const TIME = [['morning', '🌅 Morning'], ['lunch', '☀️ Lunch'], ['afternoon', '🌤️ Afternoon'], ['evening', '🌇 Evening'], ['night', '🌙 Night']];
 export const FIRE = [['wood', '🪵 Wood'], ['charcoal', '⚫ Charcoal'], ['briquettes', '🧱 Briquettes'], ['gas', '🔥 Gas']];
@@ -72,7 +79,7 @@ export const FORECAST = [['spot', '🎯 Spot on'], ['close', '👌 Close'], ['of
 const logKey = (day) => `braai:log:${day}`;
 const planKey = (day) => `braai:plan:${day}`;
 const planOf = (day) => { try { return JSON.parse(localStorage.getItem(planKey(day)) || 'null'); } catch { return null; } };
-const keepPlan = (p) => { const o = { plan: p.plan }; for (const q of ['meat', 'sides', 'starters', 'other', 'time', 'people', 'fire']) if (p[q]) o[q] = p[q]; return o; };
+const keepPlan = (p) => { const o = { plan: p.plan }; for (const q of ['meat', 'sides', 'starters', 'other', 'time', 'people', 'fire', 'buy']) if (p[q]) o[q] = p[q]; return o; };
 const checked = new Set(); // days already looked up online this visit
 let draft = null;          // answers so far, kept if the page redraws while you're filling it in
 
@@ -161,10 +168,11 @@ function planMeat(host, ask, view) {
       <p class="err" id="blErr" role="alert"></p>
       <button class="link bl-skip" id="blSkip">Not sure yet</button>
     </section>`;
-  const shop = shopBox(host.querySelector('#blShopBox'), a);
+  const shop = shopBox(host.querySelector('#blShopBox'), a, planOf(ask.day)?.buy || []);
   bindChips(host, a, shop.draw);
   host.querySelector('#blSave').onclick = () => {
     const entry = addFood({ plan: a.plan }, a);
+    const buy = shop.buys(); if (buy.length) entry.buy = buy;
     shop.commit(entry, ask.day);
     savePlanNow(host, ask, view, entry);
   };
@@ -259,11 +267,13 @@ const HABITS = 'braai:habits';
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const TIME_SAY = { morning: 'in the morning', lunch: 'at lunch', afternoon: 'in the afternoon', evening: 'in the evening', night: 'at night' };
 const loadHabits = () => { try { return JSON.parse(localStorage.getItem(HABITS) || 'null') || {}; } catch { return {}; } };
-// The most common answer, if it's at least 2 of them and 40% of all.
-const usualOf = (vals) => {
-  const n = {}; vals.filter(Boolean).forEach((v) => { n[v] = (n[v] || 0) + 1; });
+// The most common answer, weighted: a braai you had counts 2, a plan counts 1. It must reach "min"
+// and be at least 40% of all the votes.
+const usualOf = (votes, min) => {
+  const n = {}; let total = 0;
+  for (const [v, w] of votes) if (v != null && v !== '' && w) { n[v] = (n[v] || 0) + w; total += w; }
   const [top, c] = Object.entries(n).sort((x, y) => y[1] - x[1])[0] || [];
-  return top && c >= 2 && c / vals.length >= 0.4 ? top : null;
+  return top != null && c >= min && c / total >= 0.4 ? top : null;
 };
 function learnHabits(all, plans) {
   const braais = Object.entries(all || {}).filter(([, e]) => e?.braai);
@@ -279,13 +289,21 @@ function learnHabits(all, plans) {
     }
     foods[q] = Object.entries(n).sort((x, y) => y[1] - x[1]).slice(0, 6).map(([k]) => show[k]);
   }
-  const days = braais.map(([d]) => d);
-  const wd = days.length >= 3 ? usualOf(days.map((d) => String(toDate(d).getDay()))) : null;
+  // Day, time and people: braais you had count double; plans count once you've made 3 or more
+  // (plans that were logged as braais count as the braai only).
+  const planned = Object.entries(plans || {}).filter(([d, p]) => p && p.plan !== 'no' && !all?.[d]);
+  const pw = planned.length >= 3 ? 1 : 0;
+  const votes = (f) => [...braais.map(([d, e]) => [f(d, e), 2]), ...planned.map(([d, p]) => [f(d, p), pw])];
+  const wd = usualOf(votes((d) => String(toDate(d).getDay())), 5);
+  // What you usually buy: anything picked for the shopping list in 2 or more plans.
+  const bn = {}, bshow = {};
+  for (const p of Object.values(plans || {})) for (const n of new Set((Array.isArray(p?.buy) ? p.buy : Object.values(p?.buy || {})).map((x) => String(x)))) { const k = n.toLowerCase(); bn[k] = (bn[k] || 0) + 1; bshow[k] = bshow[k] || n; }
   const h = {
     foods,
-    weekday: wd != null && days.filter((d) => String(toDate(d).getDay()) === wd).length >= 3 ? +wd : null,
-    time: days.length >= 3 ? usualOf(braais.map(([, e]) => e.time)) : null,
-    people: days.length >= 3 ? usualOf(braais.map(([, e]) => e.people)) : null,
+    weekday: wd != null ? +wd : null,
+    time: usualOf(votes((d, e) => e.time), 3),
+    people: usualOf(votes((d, e) => e.people), 3),
+    buys: Object.entries(bn).filter(([, c]) => c >= 2).sort((x, y) => y[1] - x[1]).slice(0, 20).map(([k]) => bshow[k]),
   };
   localStorage.setItem(HABITS, JSON.stringify(h));
   return h;
@@ -515,7 +533,7 @@ function planner(box, day) {
       <p class="err" id="bcErr" role="alert"></p>
       <div class="bc-plan-foot">${had ? '<button class="link danger" id="bcDel">Cancel this braai</button>' : ''}<button class="link" id="bcClose">Close</button></div>
     </div>`;
-  const shop = shopBox(box.querySelector('#bcShop'), a);
+  const shop = shopBox(box.querySelector('#bcShop'), a, had?.buy || []);
   bindChips(box, a, shop.draw);
   const busy = (on) => box.querySelectorAll('button').forEach((b) => { b.disabled = on; });
   const err = (t) => { box.querySelector('#bcErr').textContent = t; };
@@ -523,6 +541,7 @@ function planner(box, day) {
   box.querySelector('#bcSave').onclick = async () => {
     const entry = addFood({ plan: a.plan || 'yes' }, a);
     for (const q of ['time', 'people', 'fire']) if (a[q]) entry[q] = a[q];
+    const buy = shop.buys(); if (buy.length) entry.buy = buy;
     busy(true);
     try {
       await be.savePlan(day, entry);

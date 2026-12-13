@@ -227,6 +227,11 @@
             "at": {
               ".validate": "newData.val() === now"
             },
+            "buy": {
+              "$i": {
+                ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+              }
+            },
             "$other": {
               ".validate": false
             }

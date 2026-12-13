@@ -6,7 +6,8 @@
   "scripts": {
     "notify": "node scripts/notify.mjs",
     "top": "node scripts/top.mjs",
-    "remind": "node scripts/remind.mjs"
+    "remind": "node scripts/remind.mjs",
+    "insights": "node scripts/insights.mjs"
   },
   "dependencies": {
     "web-push": "^3.6.7",

@@ -1,0 +1,25 @@
+name: Braai insights
+
+on:
+  schedule:
+    - cron: '30 3 * * *'   # 03:30 UTC = 05:30 SAST: yesterday's totals, ready for the morning
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only print the totals (save nothing)'
+        type: boolean
+        default: false
+
+jobs:
+  insights:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npm run insights
+        env:
+          DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && '1' || '' }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

@@ -274,7 +274,7 @@ export async function bindAccount(onSignedOut) {
     <label class="field"><span>Name on leaderboards</span><input id="acName" maxlength="20" value="${esc(name)}" autocomplete="nickname"></label>
     <div class="row start"><button class="btn" id="acSave">Save name</button><button class="btn ghost" id="acOut">Sign out</button></div>
     <p class="err" id="acMsg" role="status"></p>
-    ${be.me() === OWNER_UID ? '<a class="btn wide" href="#/players">See all players</a>' : ''}
+    ${be.me() === OWNER_UID ? '<div class="row"><a class="btn wide" href="#/players">See all players</a><a class="btn wide" href="#/insights">📊 Braai insights</a></div>' : ''}
     <div id="acBlocked"></div>
     <button class="link danger" id="acDel">Delete my account</button>
     <div class="del-box" id="acDelBox" hidden>

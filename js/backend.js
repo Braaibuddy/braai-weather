@@ -225,6 +225,14 @@ export async function savePlan(day, entry) {
   await m.set(m.ref(db, `users/${uid}/plans/${day}`), { ...entry, at: m.serverTimestamp() });
 }
 
+/* ---------- insights (owner only) ---------- */
+// Totals across everyone with no names, saved each morning by the GitHub insights job.
+export async function insights() {
+  const { db, m } = await connect();
+  const [latest, history] = await Promise.all([m.get(m.ref(db, 'insights/latest')), m.get(m.ref(db, 'insights/history'))]);
+  return { latest: latest.val(), history: history.val() || {} };
+}
+
 /* ---------- shopping list ---------- */
 // Kept with the account too (users/{uid}/shopping = { at, items: [...] }), so it's the same on every
 // phone and the braai reminders can say what's still to buy. "at" is when it last changed (phone time).

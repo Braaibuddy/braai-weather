@@ -3,6 +3,7 @@ import { fetchForecast, searchPlaces, reverseName } from './api.js';
 import { store } from './store.js';
 import { renderShop } from './shop.js';
 import { startShopSync, pullShopping } from './shopsync.js';
+import { renderInsights } from './insights.js';
 import { renderPlay, cleanupPlay } from './play.js';
 import { renderTips } from './tips.js';
 import { startIntro, optionsHTML } from './intro.js';
@@ -478,6 +479,7 @@ async function route() {
   else if (tab === 'tips') renderTips(view, [arg]);
   else if (tab === 'alerts') { view.innerHTML = await renderAlerts(arg); bindAlerts(); bindInstall(); mountBraaiCalendar($('#braaiCal', view), braaiForecast); }
   else if (tab === 'players') renderPlayers(view);
+  else if (tab === 'insights') renderInsights(view);
   else if (tab === 'privacy') view.innerHTML = `<section class="card prose">${privacyHTML()}</section><a class="btn ghost wide" href="#/alerts">Back to Settings</a>`;
   else { view.innerHTML = renderWeek(); bindInstall(); if (state.days) mountBraaiAsk(view); }
   if (tab === 'day') { const w = $('.hr.win', view); w?.scrollIntoView({ inline: 'center', block: 'nearest' }); window.scrollTo(0, 0); }

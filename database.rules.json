@@ -419,6 +419,10 @@
     },
     "topBraaier": {
       ".read": "auth != null && auth.token.email != null"
+    },
+    "insights": {
+      ".read": "auth != null && auth.uid === 'D5DasYTVw0VJUXq0SJI4W2mk9Rk1'",
+      ".write": false
     }
   }
 }

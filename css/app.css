@@ -668,7 +668,6 @@ body.page main { padding-top: 24px; }
 .page-brand b { color: var(--flame); }
 .prose ol { padding-left: 20px; margin: 6px 0; }
 
-.basket.full { opacity: .7; }
-.basket.full small { color: #7cc36a; }
-.shop-flash { margin: 10px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--surface); border: 1.5px solid var(--flame); font-size: 14px; animation: shopFlash .25s ease-out; }
-@keyframes shopFlash { from { opacity: 0; transform: translateY(-4px); } }
+.shop-group { margin-top: 18px; }
+.shop-for { display: flex; align-items: baseline; gap: 8px; margin: 0 4px; font: 600 19px var(--display); }
+.shop-for small { font: 500 13px var(--body, inherit); color: var(--muted); }

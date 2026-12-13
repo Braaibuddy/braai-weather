@@ -25,7 +25,11 @@ const SHOP_NAME = { chops: 'Lamb chops', chicken: 'Chicken pieces', pap: 'Maize 
 const FIRE_SHOP = { wood: ['Braai wood', 'Firelighters'], charcoal: ['Charcoal', 'Firelighters'], briquettes: ['Briquettes', 'Firelighters'], gas: ['Gas refill'] };
 function shopNames(a) {
   const names = [];
-  for (const [q, list] of FOOD) for (const [k, t] of list) if (k !== 'other' && a[q]?.[k]) names.push(SHOP_NAME[k] || t.split(' ').slice(1).join(' '));
+  for (const [q, list] of FOOD) for (const [k, t] of list) {
+    if (!a[q]?.[k]) continue;
+    if (k !== 'other') names.push(SHOP_NAME[k] || t.split(' ').slice(1).join(' '));
+    else if (otherText(a, q)) names.push(otherText(a, q).replace(/^./, (c) => c.toUpperCase()));
+  }
   return [...new Set([...names, ...(FIRE_SHOP[a.fire] || [])])];
 }
 export const TIME = [['morning', '🌅 Morning'], ['lunch', '☀️ Lunch'], ['afternoon', '🌤️ Afternoon'], ['evening', '🌇 Evening'], ['night', '🌙 Night']];
@@ -38,7 +42,7 @@ export const FORECAST = [['spot', '🎯 Spot on'], ['close', '👌 Close'], ['of
 const logKey = (day) => `braai:log:${day}`;
 const planKey = (day) => `braai:plan:${day}`;
 const planOf = (day) => { try { return JSON.parse(localStorage.getItem(planKey(day)) || 'null'); } catch { return null; } };
-const keepPlan = (p) => { const o = { plan: p.plan }; for (const q of ['meat', 'sides', 'starters', 'time', 'people', 'fire']) if (p[q]) o[q] = p[q]; return o; };
+const keepPlan = (p) => { const o = { plan: p.plan }; for (const q of ['meat', 'sides', 'starters', 'other', 'time', 'people', 'fire']) if (p[q]) o[q] = p[q]; return o; };
 const checked = new Set(); // days already looked up online this visit
 let draft = null;          // answers so far, kept if the page redraws while you're filling it in
 
@@ -52,7 +56,9 @@ function askFor(now = new Date()) {
   return planOf(today) ? null : { kind: 'plan', day: today, when: 'today' };
 }
 
-const chips = (name, list) => `<div class="bl-chips" data-q="${name}">${list.map(([k, t]) => `<button type="button" class="bl-chip" data-k="${k}" aria-pressed="false">${t}</button>`).join('')}</div>`;
+const chips = (name, list) => `<div class="bl-chips" data-q="${name}">${list.map(([k, t]) => `<button type="button" class="bl-chip" data-k="${k}" aria-pressed="false">${t}</button>`).join('')}</div>${MULTI.has(name) && list.some(([k]) => k === 'other') ? `<input class="bl-other" data-other="${name}" maxlength="40" placeholder="${OTHER_HINT[name] || 'What else?'}" aria-label="Other ${name}: type what it is" autocomplete="off" enterkeyhint="done" hidden>` : ''}`;
+const OTHER_HINT = { meat: 'Type it, e.g. lamb ribs, pork belly', sides: 'Type it, e.g. coleslaw, roosterkoek', starters: 'Type it, e.g. halloumi, olives' };
+const otherText = (e, q) => (e.other?.[q] || '').trim();
 
 // Answered on another phone? Fetch today's and yesterday's answers once per visit, then redraw the card.
 function syncFromAccount(view) {
@@ -143,6 +149,7 @@ function logAsk(host, ask, view) {
     const p = planOf(ask.day) || {};
     const a = {};
     for (const [q] of FOOD) if (p[q]) a[q] = { ...p[q] };
+    if (p.other) a.other = { ...p.other };
     for (const q of ['time', 'people', 'fire']) if (p[q]) a[q] = p[q];
     draft = { kind: 'log', day: ask.day, step: 'details', a };
     details(host, ask, view);
@@ -188,22 +195,38 @@ async function saveLog(host, ask, view, entry) {
 
 /* ---------- shared ---------- */
 // Copies the ticked food (meat, sides, starters) into an entry to save.
-const addFood = (entry, a) => { for (const [q] of FOOD) if (a[q] && Object.keys(a[q]).length) entry[q] = a[q]; return entry; };
+const addFood = (entry, a) => {
+  for (const [q] of FOOD) if (a[q] && Object.keys(a[q]).length) entry[q] = a[q];
+  const other = {};
+  for (const [q] of FOOD) { const t = otherText(a, q).slice(0, 40); if (a[q]?.other && t) other[q] = t; }
+  if (Object.keys(other).length) entry.other = other;
+  return entry;
+};
 // The three food questions, with headings for "planning" or "how was it".
 const foodQs = (tag, past) => `<${tag}>${past ? 'What went on the fire?' : "What's going on the fire?"}</${tag}>${chips('meat', MEAT)}
       <${tag}>Sides</${tag}>${chips('sides', SIDES)}
       <${tag}>Starters</${tag}>${chips('starters', STARTERS)}`;
 
 function bindChips(host, a, onChange) {
-  const paint = () => host.querySelectorAll('.bl-chips').forEach((g) => {
-    const q = g.dataset.q;
-    g.querySelectorAll('.bl-chip').forEach((c) => c.setAttribute('aria-pressed', String(MULTI.has(q) ? !!a[q]?.[c.dataset.k] : a[q] === c.dataset.k)));
+  const paint = () => {
+    host.querySelectorAll('.bl-chips').forEach((g) => {
+      const q = g.dataset.q;
+      g.querySelectorAll('.bl-chip').forEach((c) => c.setAttribute('aria-pressed', String(MULTI.has(q) ? !!a[q]?.[c.dataset.k] : a[q] === c.dataset.k)));
+    });
+    host.querySelectorAll('.bl-other').forEach((inp) => { inp.hidden = !a[inp.dataset.other]?.other; });
+  };
+  host.querySelectorAll('.bl-other').forEach((inp) => {
+    const q = inp.dataset.other;
+    inp.value = a.other?.[q] || '';
+    inp.oninput = () => { a.other = { ...(a.other || {}), [q]: inp.value }; onChange?.(); };
+    inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } };
   });
   host.querySelectorAll('.bl-chips').forEach((g) => g.querySelectorAll('.bl-chip').forEach((c) => c.onclick = () => {
     const q = g.dataset.q, k = c.dataset.k;
     if (MULTI.has(q)) { a[q] = { ...(a[q] || {}) }; if (a[q][k]) delete a[q][k]; else a[q][k] = true; }
     else a[q] = a[q] === k ? undefined : k;
     paint();
+    if (k === 'other' && a[q]?.other) host.querySelector(`.bl-other[data-other="${q}"]`)?.focus();
     onChange?.();
   }));
   paint();
@@ -281,7 +304,7 @@ function draw() {
   }
 
   const planBits = (p) => [p.time ? label(TIME, p.time) : '', p.people ? `👥 ${label(PEOPLE, p.people)} people` : '', label(FIRE, p.fire)].filter(Boolean).map(esc).join(' · ');
-  const tags = (e) => { const t = FOOD.flatMap(([q, list]) => Object.keys(e[q] || {}).map((k) => `<span class="bc-tag${q === 'meat' ? '' : ' ' + q}">${label(q === 'meat' ? [...list, ...OLD_MEAT] : list, k)}</span>`)).join(''); return t ? `<div class="bc-tags">${t}</div>` : ''; };
+  const tags = (e) => { const t = FOOD.flatMap(([q, list]) => Object.keys(e[q] || {}).map((k) => `<span class="bc-tag${q === 'meat' ? '' : ' ' + q}">${k === 'other' && otherText(e, q) ? `➕ ${esc(otherText(e, q))}` : label(q === 'meat' ? [...list, ...OLD_MEAT] : list, k)}</span>`)).join(''); return t ? `<div class="bc-tags">${t}</div>` : ''; };
   const upRow = ([d, p]) => {
     const fc = cal.forecast(d);
     return `<li class="bc-item plan${d === edit ? ' on' : ''}"><button class="bc-open" data-day="${d}">

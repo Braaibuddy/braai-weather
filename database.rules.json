@@ -125,6 +125,20 @@
                 ".validate": "newData.val() === true && $k.matches(/^(biltong|chips|cheese|mushrooms|prawns|other)$/)"
               }
             },
+            "other": {
+              "meat": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+              },
+              "sides": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+              },
+              "starters": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
             "time": {
               ".validate": "newData.isString() && newData.val().matches(/^(morning|lunch|afternoon|evening|night)$/)"
             },
@@ -167,6 +181,20 @@
             "starters": {
               "$k": {
                 ".validate": "newData.val() === true && $k.matches(/^(biltong|chips|cheese|mushrooms|prawns|other)$/)"
+              }
+            },
+            "other": {
+              "meat": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+              },
+              "sides": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+              },
+              "starters": {
+                ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+              },
+              "$other": {
+                ".validate": false
               }
             },
             "time": {

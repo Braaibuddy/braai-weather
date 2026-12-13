@@ -5,6 +5,8 @@
 // Plans are kept at users/{uid}/plans/{day}, the braai log at users/{uid}/braais/{day}.
 import * as be from './backend.js';
 import { signedInHint } from './account.js';
+import { addItems, onList } from './shop.js';
+import { store } from './store.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -12,7 +14,20 @@ const LOG_FROM = 16;     // from 16:00, ask how today's braai went
 const YESTERDAY_UNTIL = 12; // until 12:00, ask about yesterday if it wasn't answered
 
 // The questions. Keys are what gets stored, so keep them short and don't rename them.
-export const MEAT = [['wors', '🌭 Boerewors'], ['chops', '🍖 Chops'], ['steak', '🥩 Steak'], ['chicken', '🍗 Chicken'], ['ribs', '🍖 Ribs'], ['sosaties', '🍢 Sosaties'], ['fish', '🐟 Fish'], ['veg', '🌽 Veg'], ['broodjies', '🥪 Braaibroodjies'], ['other', '➕ Other']];
+export const MEAT = [['wors', '🌭 Boerewors'], ['chops', '🍖 Chops'], ['steak', '🥩 Steak'], ['chicken', '🍗 Chicken'], ['ribs', '🍖 Ribs'], ['sosaties', '🍢 Sosaties'], ['fish', '🐟 Fish'], ['other', '➕ Other']];
+const OLD_MEAT = [['veg', '🌽 Veg'], ['broodjies', '🥪 Braaibroodjies']]; // were in the meat list before sides had their own
+export const SIDES = [['pap', '🍚 Pap'], ['chakalaka', '🌶️ Chakalaka'], ['broodjies', '🥪 Braaibroodjies'], ['potsalad', '🥔 Potato salad'], ['salad', '🥗 Green salad'], ['garlic', '🧄 Garlic bread'], ['mielies', '🌽 Mielies'], ['squash', '🎃 Butternut'], ['veg', '🥕 Roast veg'], ['other', '➕ Other']];
+export const STARTERS = [['biltong', '🥓 Biltong & droëwors'], ['chips', '🍟 Chips & dip'], ['cheese', '🧀 Cheese board'], ['mushrooms', '🍄 Mushrooms'], ['prawns', '🦐 Prawns'], ['other', '➕ Other']];
+const FOOD = [['meat', MEAT], ['sides', SIDES], ['starters', STARTERS]]; // the three tick-many lists
+const MULTI = new Set(FOOD.map(([q]) => q));
+// Shopping list names for a plan's food and fire (named like the Shop tab's own items where they overlap).
+const SHOP_NAME = { chops: 'Lamb chops', chicken: 'Chicken pieces', pap: 'Maize meal (pap)', veg: 'Veg for roasting' };
+const FIRE_SHOP = { wood: ['Braai wood', 'Firelighters'], charcoal: ['Charcoal', 'Firelighters'], briquettes: ['Briquettes', 'Firelighters'], gas: ['Gas refill'] };
+function shopNames(a) {
+  const names = [];
+  for (const [q, list] of FOOD) for (const [k, t] of list) if (k !== 'other' && a[q]?.[k]) names.push(SHOP_NAME[k] || t.split(' ').slice(1).join(' '));
+  return [...new Set([...names, ...(FIRE_SHOP[a.fire] || [])])];
+}
 export const TIME = [['morning', '🌅 Morning'], ['lunch', '☀️ Lunch'], ['afternoon', '🌤️ Afternoon'], ['evening', '🌇 Evening'], ['night', '🌙 Night']];
 export const FIRE = [['wood', '🪵 Wood'], ['charcoal', '⚫ Charcoal'], ['briquettes', '🧱 Briquettes'], ['gas', '🔥 Gas']];
 export const PEOPLE = [['1-2', '1–2'], ['3-5', '3–5'], ['6-10', '6–10'], ['10+', '10+']];
@@ -23,6 +38,7 @@ export const FORECAST = [['spot', '🎯 Spot on'], ['close', '👌 Close'], ['of
 const logKey = (day) => `braai:log:${day}`;
 const planKey = (day) => `braai:plan:${day}`;
 const planOf = (day) => { try { return JSON.parse(localStorage.getItem(planKey(day)) || 'null'); } catch { return null; } };
+const keepPlan = (p) => { const o = { plan: p.plan }; for (const q of ['meat', 'sides', 'starters', 'time', 'people', 'fire']) if (p[q]) o[q] = p[q]; return o; };
 const checked = new Set(); // days already looked up online this visit
 let draft = null;          // answers so far, kept if the page redraws while you're filling it in
 
@@ -47,7 +63,7 @@ function syncFromAccount(view) {
   Promise.all(days.map(async (d) => {
     const [p, l] = await Promise.all([be.myPlan(d), be.myBraai(d)]);
     let changed = false;
-    if (p && !planOf(d)) { localStorage.setItem(planKey(d), JSON.stringify({ plan: p.plan, meat: p.meat || null })); changed = true; }
+    if (p && !planOf(d)) { localStorage.setItem(planKey(d), JSON.stringify(keepPlan(p))); changed = true; }
     if (l && !localStorage.getItem(logKey(d))) { localStorage.setItem(logKey(d), '1'); changed = true; }
     return changed;
   })).then((c) => { if (c.some(Boolean) && view.isConnected && !draft) mountBraaiAsk(view); }).catch(() => {});
@@ -89,20 +105,27 @@ function planMeat(host, ask, view) {
   const a = draft.a;
   host.innerHTML = `<section class="card braai-ask">
       <p class="eyebrow">Braai plans · today</p>
-      <h2>${a.plan === 'yes' ? 'Lekker! What' : 'What'}'s going on the fire?</h2>
-      ${chips('meat', MEAT)}
+      <h2>${a.plan === 'yes' ? 'Lekker! What' : 'What'}'s on the menu?</h2>
+      <h3>On the fire</h3>${chips('meat', MEAT)}
+      <h3>Sides</h3>${chips('sides', SIDES)}
+      <h3>Starters</h3>${chips('starters', STARTERS)}
+      <label class="bc-shop-add bl-shop"><input type="checkbox" id="blShop" checked><span>🛒 Add the food to my shopping list</span></label>
       <button class="btn btn-fire wide" id="blSave">Save</button>
       <p class="err" id="blErr" role="alert"></p>
       <button class="link bl-skip" id="blSkip">Not sure yet</button>
     </section>`;
   bindChips(host, a);
-  host.querySelector('#blSave').onclick = () => savePlanNow(host, ask, view, { plan: a.plan, ...(hasMeat(a) ? { meat: a.meat } : {}) });
+  host.querySelector('#blSave').onclick = () => {
+    const entry = addFood({ plan: a.plan }, a);
+    if (host.querySelector('#blShop')?.checked) addItems(shopNames(entry), 'Today braai');
+    savePlanNow(host, ask, view, entry);
+  };
   host.querySelector('#blSkip').onclick = () => savePlanNow(host, ask, view, { plan: a.plan });
 }
 
 async function savePlanNow(host, ask, view, entry) {
   await saving(host, () => be.savePlan(ask.day, entry), () => {
-    localStorage.setItem(planKey(ask.day), JSON.stringify({ plan: entry.plan, meat: entry.meat || null }));
+    localStorage.setItem(planKey(ask.day), JSON.stringify(keepPlan(entry)));
     return entry.plan === 'no' ? '👍 Noted. Maybe next time!' : `🔥 Lekker! We'll ask how it went later today.`;
   }, view);
 }
@@ -116,8 +139,12 @@ function logAsk(host, ask, view) {
       <div class="bl-yesno"><button class="btn btn-fire" id="blYes">Yes, I braaied!</button><button class="btn ghost" id="blNo">Not ${ask.when}</button></div>
     </section>`;
   host.querySelector('#blYes').onclick = () => {
-    const meat = planOf(ask.day)?.meat; // what they planned, filled in already
-    draft = { kind: 'log', day: ask.day, step: 'details', a: meat ? { meat: { ...meat } } : {} };
+    // What they planned (food, time, people, fire) is filled in already.
+    const p = planOf(ask.day) || {};
+    const a = {};
+    for (const [q] of FOOD) if (p[q]) a[q] = { ...p[q] };
+    for (const q of ['time', 'people', 'fire']) if (p[q]) a[q] = p[q];
+    draft = { kind: 'log', day: ask.day, step: 'details', a };
     details(host, ask, view);
   };
   host.querySelector('#blNo').onclick = () => saveLog(host, ask, view, { braai: false });
@@ -130,7 +157,7 @@ function details(host, ask, view) {
       <h2>How was your braai?</h2>
       <div class="bl-stars" role="radiogroup" aria-label="Your braai out of 5">${[1, 2, 3, 4, 5].map((n) => `<button type="button" role="radio" aria-checked="false" data-s="${n}" aria-label="${n} star${n > 1 ? 's' : ''}">★</button>`).join('')}</div>
       <h3>When did you braai?</h3>${chips('time', TIME)}
-      <h3>What went on the fire?</h3>${chips('meat', MEAT)}
+      ${foodQs('h3', true)}
       <h3>What did you braai on?</h3>${chips('fire', FIRE)}
       <h3>How many people?</h3>${chips('people', PEOPLE)}
       <h3>How was the weather?</h3>${chips('weather', WEATHER)}
@@ -145,8 +172,7 @@ function details(host, ask, view) {
   paintStars();
   host.querySelector('#blSave').onclick = () => {
     if (!a.stars) { host.querySelector('#blErr').textContent = 'Give your braai some stars first.'; return; }
-    const entry = { braai: true, stars: a.stars };
-    if (hasMeat(a)) entry.meat = a.meat;
+    const entry = addFood({ braai: true, stars: a.stars }, a);
     for (const q of ['time', 'fire', 'people', 'weather', 'forecast']) if (a[q]) entry[q] = a[q];
     saveLog(host, ask, view, entry);
   };
@@ -161,18 +187,24 @@ async function saveLog(host, ask, view, entry) {
 }
 
 /* ---------- shared ---------- */
-const hasMeat = (a) => a.meat && Object.keys(a.meat).length > 0;
+// Copies the ticked food (meat, sides, starters) into an entry to save.
+const addFood = (entry, a) => { for (const [q] of FOOD) if (a[q] && Object.keys(a[q]).length) entry[q] = a[q]; return entry; };
+// The three food questions, with headings for "planning" or "how was it".
+const foodQs = (tag, past) => `<${tag}>${past ? 'What went on the fire?' : "What's going on the fire?"}</${tag}>${chips('meat', MEAT)}
+      <${tag}>Sides</${tag}>${chips('sides', SIDES)}
+      <${tag}>Starters</${tag}>${chips('starters', STARTERS)}`;
 
-function bindChips(host, a) {
+function bindChips(host, a, onChange) {
   const paint = () => host.querySelectorAll('.bl-chips').forEach((g) => {
     const q = g.dataset.q;
-    g.querySelectorAll('.bl-chip').forEach((c) => c.setAttribute('aria-pressed', String(q === 'meat' ? !!a.meat?.[c.dataset.k] : a[q] === c.dataset.k)));
+    g.querySelectorAll('.bl-chip').forEach((c) => c.setAttribute('aria-pressed', String(MULTI.has(q) ? !!a[q]?.[c.dataset.k] : a[q] === c.dataset.k)));
   });
   host.querySelectorAll('.bl-chips').forEach((g) => g.querySelectorAll('.bl-chip').forEach((c) => c.onclick = () => {
     const q = g.dataset.q, k = c.dataset.k;
-    if (q === 'meat') { a.meat = { ...(a.meat || {}) }; if (a.meat[k]) delete a.meat[k]; else a.meat[k] = true; }
+    if (MULTI.has(q)) { a[q] = { ...(a[q] || {}) }; if (a[q][k]) delete a[q][k]; else a[q][k] = true; }
     else a[q] = a[q] === k ? undefined : k;
     paint();
+    onChange?.();
   }));
   paint();
 }
@@ -195,71 +227,160 @@ async function saving(host, write, done, view) {
 }
 
 /* ---------- Me tab: my braai calendar ---------- */
+// Past days show the braais you logged. Today and later days can be tapped to plan a braai
+// (time, food, people, fire); the plan fills in "How was your braai?" on the day.
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const label = (list, k) => list.find(([key]) => key === k)?.[1] || '';
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const stars = (n) => `<span class="bc-stars" aria-label="${n} out of 5 stars">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>`;
+const toDate = (d) => new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
+const niceDay = (d) => { const t = toDate(d); return `${WD[t.getDay()]} ${t.getDate()} ${MONTHS[t.getMonth()].slice(0, 3)}`; };
 let calMonth = null; // 'YYYY-MM' being shown
+let cal = null;      // { el, all, plans, forecast, pick, edit }
 
-export async function mountBraaiCalendar(el) {
+// forecast(day) -> short text like "Braai score 9.1 · best 17:00–20:00" for days in the 7-day forecast, else ''.
+export async function mountBraaiCalendar(el, forecast = () => '') {
   if (!el || !be.online() || !signedInHint()) return;
   el.innerHTML = '<section class="card bcal"><h3>My braai calendar</h3><p class="muted">Loading your braais…</p></section>';
-  let all = {};
-  try { all = (await be.myBraais()) || {}; } catch { el.innerHTML = ''; return; }
-  // Keep this phone's "already answered" list in step with the account.
+  let all = {}, plans = {};
+  try { [all, plans] = await Promise.all([be.myBraais(), be.myPlans()]); } catch { el.innerHTML = ''; return; }
+  if (!el.isConnected) return;
+  all = all || {}; plans = plans || {};
+  // Keep this phone's "already answered" lists in step with the account.
   Object.keys(all).forEach((d) => localStorage.setItem(logKey(d), '1'));
-  const braais = Object.entries(all).filter(([, e]) => e?.braai).sort(([a], [b]) => (a < b ? 1 : -1));
-  if (!calMonth) calMonth = (braais[0]?.[0] || dayKey(new Date())).slice(0, 7);
-  draw(el, all, braais);
+  Object.entries(plans).forEach(([d, p]) => localStorage.setItem(planKey(d), JSON.stringify(keepPlan(p))));
+  if (!calMonth) calMonth = dayKey(new Date()).slice(0, 7);
+  cal = { el, all, plans, forecast, pick: null, edit: null };
+  draw();
 }
 
-function draw(el, all, braais, pick) {
+function draw() {
+  const { el, all, plans, pick, edit } = cal;
   const [Y, M] = calMonth.split('-').map(Number);
-  const year = String(Y);
-  const thisYear = braais.filter(([d]) => d.startsWith(year));
-  const avg = braais.length ? (braais.reduce((t, [, e]) => t + (e.stars || 0), 0) / braais.length) : 0;
+  const today = dayKey(new Date());
+  const braais = Object.entries(all).filter(([, e]) => e?.braai).sort(([a], [b]) => (a < b ? 1 : -1));
+  const thisYear = braais.filter(([d]) => d.startsWith(String(Y)));
+  const avg = braais.length ? braais.reduce((t, [, e]) => t + (e.stars || 0), 0) / braais.length : 0;
   const meatCount = {};
-  braais.forEach(([, e]) => Object.keys(e.meat || {}).forEach((k) => { meatCount[k] = (meatCount[k] || 0) + 1; }));
+  braais.forEach(([, e]) => Object.keys(e.meat || {}).filter((k) => MEAT.some(([m]) => m === k && m !== 'other')).forEach((k) => { meatCount[k] = (meatCount[k] || 0) + 1; }));
   const fav = Object.entries(meatCount).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const upcoming = Object.entries(plans).filter(([d, p]) => d >= today && p.plan !== 'no' && !all[d]).sort(([a], [b]) => (a < b ? -1 : 1));
+
   // Month grid, Monday first.
   const first = new Date(Y, M - 1, 1), days = new Date(Y, M, 0).getDate(), lead = (first.getDay() + 6) % 7;
-  const today = dayKey(new Date());
-  let cells = '<span class="bc-wd">M</span><span class="bc-wd">T</span><span class="bc-wd">W</span><span class="bc-wd">T</span><span class="bc-wd">F</span><span class="bc-wd">S</span><span class="bc-wd">S</span>';
-  cells += '<span></span>'.repeat(lead);
+  let cells = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((w) => `<span class="bc-wd">${w}</span>`).join('') + '<span></span>'.repeat(lead);
   for (let d = 1; d <= days; d++) {
-    const key = `${calMonth}-${pad(d)}`, e = all[key];
-    const cls = ['bc-day', e?.braai ? `yes s${e.stars || 0}` : e ? 'no' : '', key === today ? 'today' : '', key === pick ? 'on' : ''].filter(Boolean).join(' ');
-    cells += e?.braai ? `<button class="${cls}" data-day="${key}" aria-label="${d} ${MONTHS[M - 1]}: braai, ${e.stars} stars"><b>${d}</b><span>🔥</span></button>` : `<span class="${cls}"><b>${d}</b></span>`;
+    const key = `${calMonth}-${pad(d)}`, e = all[key], p = plans[key];
+    const planned = !e && key >= today && p && p.plan !== 'no';
+    const tap = e?.braai || key >= today;
+    const cls = ['bc-day', e?.braai ? `yes s${e.stars || 0}` : e ? 'no' : planned ? 'plan' : '', key === today ? 'today' : '', key >= today && !e ? 'future' : '', key === pick || key === edit ? 'on' : ''].filter(Boolean).join(' ');
+    const mark = e?.braai ? '🔥' : planned ? '📅' : '';
+    const aria = e?.braai ? `braai, ${e.stars} stars` : planned ? 'braai planned' : key >= today ? 'plan a braai' : '';
+    cells += tap ? `<button class="${cls}" data-day="${key}" aria-label="${d} ${MONTHS[M - 1]}: ${aria}"><b>${d}</b><span>${mark}</span></button>` : `<span class="${cls}"><b>${d}</b></span>`;
   }
-  const month = braais.filter(([d]) => d.startsWith(calMonth));
+
+  const planBits = (p) => [p.time ? label(TIME, p.time) : '', p.people ? `👥 ${label(PEOPLE, p.people)} people` : '', label(FIRE, p.fire)].filter(Boolean).map(esc).join(' · ');
+  const tags = (e) => { const t = FOOD.flatMap(([q, list]) => Object.keys(e[q] || {}).map((k) => `<span class="bc-tag${q === 'meat' ? '' : ' ' + q}">${label(q === 'meat' ? [...list, ...OLD_MEAT] : list, k)}</span>`)).join(''); return t ? `<div class="bc-tags">${t}</div>` : ''; };
+  const upRow = ([d, p]) => {
+    const fc = cal.forecast(d);
+    return `<li class="bc-item plan${d === edit ? ' on' : ''}"><button class="bc-open" data-day="${d}">
+        <div class="bc-top"><b>📅 ${d === today ? 'Today' : niceDay(d)}</b>${p.plan === 'maybe' ? '<span class="muted">Maybe</span>' : ''}<span class="bc-edit">Edit</span></div>
+        ${tags(p)}
+        ${planBits(p) ? `<p class="muted">${planBits(p)}</p>` : ''}
+        ${fc ? `<p class="bc-fc">${esc(fc)}</p>` : ''}
+      </button></li>`;
+  };
   const row = ([d, e]) => {
-    const dt = new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
-    const meat = Object.keys(e.meat || {}).map((k) => `<span class="bc-tag">${label(MEAT, k)}</span>`).join('');
     const bits = [label(FIRE, e.fire), e.people ? `👥 ${label(PEOPLE, e.people)} people` : '', label(WEATHER, e.weather), e.forecast ? `Forecast: ${label(FORECAST, e.forecast)}` : ''].filter(Boolean);
     return `<li class="bc-item${d === pick ? ' on' : ''}" id="bc-${d}">
-        <div class="bc-top"><b>${WD[dt.getDay()]} ${dt.getDate()} ${MONTHS[dt.getMonth()].slice(0, 3)}</b>${e.time ? `<span class="muted">${label(TIME, e.time)}</span>` : ''}${stars(e.stars || 0)}</div>
-        ${meat ? `<div class="bc-tags">${meat}</div>` : ''}
+        <div class="bc-top"><b>${niceDay(d)}</b>${e.time ? `<span class="muted">${label(TIME, e.time)}</span>` : ''}${stars(e.stars || 0)}</div>
+        ${tags(e)}
         ${bits.length ? `<p class="muted">${bits.map(esc).join(' · ')}</p>` : ''}
       </li>`;
   };
+  const month = braais.filter(([d]) => d.startsWith(calMonth));
+
   el.innerHTML = `<section class="card bcal">
       <h3>My braai calendar</h3>
       ${braais.length ? `<div class="bc-stats">
-        <div><b>${thisYear.length}</b><span>braai${thisYear.length === 1 ? '' : 's'} in ${year}</span></div>
+        <div><b>${thisYear.length}</b><span>braai${thisYear.length === 1 ? '' : 's'} in ${Y}</span></div>
         <div><b>${avg.toFixed(1)}★</b><span>average</span></div>
         <div><b>${fav ? label(MEAT, fav).split(' ')[0] : '–'}</b><span>${fav ? esc(label(MEAT, fav).split(' ').slice(1).join(' ')) : 'favourite'}</span></div>
       </div>` : ''}
       <div class="bc-nav"><button class="btn ghost" id="bcPrev" aria-label="Previous month">‹</button><b>${MONTHS[M - 1]} ${Y}</b><button class="btn ghost" id="bcNext" aria-label="Next month">›</button></div>
       <div class="bc-grid">${cells}</div>
-      ${month.length ? `<ul class="bc-list">${month.map(row).join('')}</ul>`
-        : `<p class="muted bc-empty">${braais.length ? 'No braais logged this month.' : 'No braais logged yet. Answer "Did you braai today?" on the Week page and your braais show up here.'}</p>`}
+      <p class="muted bc-hint">Tap today or a day ahead to plan a braai.</p>
+      <div id="bcEdit"></div>
+      ${upcoming.length ? `<h4 class="bc-h">Coming up</h4><ul class="bc-list">${upcoming.map(upRow).join('')}</ul>` : ''}
+      ${month.length ? `<h4 class="bc-h">Braais in ${MONTHS[M - 1]}</h4><ul class="bc-list">${month.map(row).join('')}</ul>`
+        : `<p class="muted bc-empty">${braais.length ? `No braais logged in ${MONTHS[M - 1]}.` : 'No braais logged yet. Answer "Did you braai today?" on the Week page and your braais show up here.'}</p>`}
     </section>`;
-  const move = (n) => { const d = new Date(Y, M - 1 + n, 1); calMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; draw(el, all, braais); };
+  const move = (n) => { const d = new Date(Y, M - 1 + n, 1); calMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; cal.pick = cal.edit = null; draw(); };
   el.querySelector('#bcPrev').onclick = () => move(-1);
   el.querySelector('#bcNext').onclick = () => move(1);
-  el.querySelectorAll('.bc-day[data-day]').forEach((b) => b.onclick = () => {
-    draw(el, all, braais, b.dataset.day);
-    el.querySelector(`#bc-${b.dataset.day}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const open = (day) => {
+    if (all[day]?.braai) { cal.pick = day; cal.edit = null; draw(); el.querySelector(`#bc-${day}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+    else if (day >= today && !all[day]) { cal.edit = day; cal.pick = null; if (day.slice(0, 7) !== calMonth) calMonth = day.slice(0, 7); draw(); el.querySelector('#bcEdit')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+  };
+  el.querySelectorAll('.bc-day[data-day], .bc-open[data-day]').forEach((b) => b.onclick = () => open(b.dataset.day));
+  if (edit) planner(el.querySelector('#bcEdit'), edit);
+}
+
+function planner(box, day) {
+  const had = cal.plans[day] && cal.plans[day].plan !== 'no' ? cal.plans[day] : null;
+  const a = had ? { ...keepPlan(had) } : { plan: 'yes' };
+  for (const [q] of FOOD) if (a[q]) a[q] = { ...a[q] };
+  if (a.plan === 'no') a.plan = 'yes';
+  const fc = cal.forecast(day);
+  box.innerHTML = `<div class="bc-plan">
+      <p class="eyebrow">${had ? 'Your braai plan' : 'Plan a braai'}</p>
+      <h3>${day === dayKey(new Date()) ? 'Today' : niceDay(day)}</h3>
+      ${fc ? `<p class="bc-fc">${esc(fc)}</p>` : ''}
+      <h4>When?</h4>${chips('time', TIME)}
+      ${foodQs('h4', false)}
+      <h4>How many people?</h4>${chips('people', PEOPLE)}
+      <h4>What will you braai on?</h4>${chips('fire', FIRE)}
+      <div class="bc-shop" id="bcShop"></div>
+      <button class="btn btn-fire wide" id="bcSave">${had ? 'Save changes' : 'Save my plan'}</button>
+      <p class="err" id="bcErr" role="alert"></p>
+      <div class="bc-plan-foot">${had ? '<button class="link danger" id="bcDel">Cancel this braai</button>' : ''}<button class="link" id="bcClose">Close</button></div>
+    </div>`;
+  let addToList = true;
+  const drawShop = () => {
+    const need = shopNames(a), have = new Set(onList(need)), missing = need.filter((n) => !have.has(n));
+    const count = store.shopping().filter((i) => !i.done).length;
+    box.querySelector('#bcShop').innerHTML = `<h4>🛒 Shopping list</h4>
+      ${need.length ? `<ul>${need.map((n) => `<li class="${have.has(n) ? 'got' : ''}">${esc(n)}${have.has(n) ? '<small>on your list</small>' : ''}</li>`).join('')}</ul>
+        ${missing.length ? `<label class="bc-shop-add"><input type="checkbox" id="bcAdd" ${addToList ? 'checked' : ''}><span>Add ${missing.length === need.length ? 'these' : `the ${missing.length} missing`} to my shopping list when I save</span></label>` : '<p class="muted">✓ All on your shopping list.</p>'}`
+        : '<p class="muted">Tick the food and fire above and your shopping list makes itself.</p>'}
+      <a class="link" href="#/shop">Open my shopping list${count ? ` (${count} to buy)` : ''} →</a>`;
+    const cb = box.querySelector('#bcAdd'); if (cb) cb.onchange = () => { addToList = cb.checked; };
+  };
+  bindChips(box, a, drawShop);
+  drawShop();
+  const busy = (on) => box.querySelectorAll('button').forEach((b) => { b.disabled = on; });
+  const err = (t) => { box.querySelector('#bcErr').textContent = t; };
+  box.querySelector('#bcClose').onclick = () => { cal.edit = null; draw(); };
+  box.querySelector('#bcSave').onclick = async () => {
+    const entry = addFood({ plan: a.plan || 'yes' }, a);
+    for (const q of ['time', 'people', 'fire']) if (a[q]) entry[q] = a[q];
+    busy(true);
+    try {
+      await be.savePlan(day, entry);
+      if (addToList) addItems(shopNames(entry), `${day === dayKey(new Date()) ? 'Today' : niceDay(day)} braai`);
+      cal.plans[day] = entry;
+      localStorage.setItem(planKey(day), JSON.stringify(keepPlan(entry)));
+      cal.edit = null; draw();
+    } catch { busy(false); err('Could not save. Check your connection and try again.'); }
+  };
+  box.querySelector('#bcDel')?.addEventListener('click', async () => {
+    busy(true);
+    try {
+      await be.deletePlan(day);
+      delete cal.plans[day];
+      localStorage.removeItem(planKey(day));
+      cal.edit = null; draw();
+    } catch { busy(false); err('Could not cancel it. Check your connection and try again.'); }
   });
 }

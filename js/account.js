@@ -61,7 +61,7 @@ export function privacyHTML() {
       <li>Your <b>name</b> for leaderboards and live games.</li>
       <li>Your <b>email address</b> and account ID, so you can sign in on any phone. With Google sign-in, Google tells us your email and name; we never see your Google password.</li>
       <li>Your <b>quiz scores</b>, and the scores and answers in live games you join.</li>
-      <li>Your <b>braai plans and braai log</b>: if you answer "Are you braaiing today?" or "Did you braai today?", whether you plan to braai and what, when and what you braaied, on what, how many people, the weather, your star rating and whether our forecast was right. Only you can see it. We use it, without names, to make Braaicast better.</li>
+      <li>Your <b>braai plans and braai log</b>: if you answer "Are you braaiing today?" or "Did you braai today?", the braais you plan (when, the food, sides and starters, how many people), when and what you braaied, on what, how many people, the weather, your star rating and whether our forecast was right. Only you can see it. We use it, without names, to make Braaicast better.</li>
       <li>The <b>braai tips and recipes</b> you post, your comments, the star ratings you give, any post or comment you report, and the people you block.</li>
     </ul>
     <h3>Morning alerts</h3>

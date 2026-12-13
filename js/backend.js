@@ -211,6 +211,15 @@ export async function myPlan(day) {
   const s = await m.get(m.ref(db, `users/${uid}/plans/${day}`));
   return s.exists() ? s.val() : null;
 }
+export async function myPlans() {
+  const { db, uid, m } = await connect();
+  const s = await m.get(m.ref(db, `users/${uid}/plans`));
+  return s.exists() ? s.val() : {};
+}
+export async function deletePlan(day) {
+  const { db, uid, m } = await connect();
+  await m.remove(m.ref(db, `users/${uid}/plans/${day}`));
+}
 export async function savePlan(day, entry) {
   const { db, uid, m } = await connect();
   await m.set(m.ref(db, `users/${uid}/plans/${day}`), { ...entry, at: m.serverTimestamp() });

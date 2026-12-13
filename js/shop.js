@@ -26,11 +26,19 @@ const specials = () => `
 
 const norm = (s) => s.trim().toLowerCase();
 
-function addItems(names) {
+// Adds items that aren't on the list yet. "note" says what they're for, e.g. "Sat 19 Dec braai".
+export function addItems(names, note = '') {
   const list = store.shopping();
   const have = new Set(list.map((i) => norm(i.name)));
-  for (const n of names) if (n.trim() && !have.has(norm(n))) { list.push({ id: crypto.randomUUID?.() || String(Math.random()), name: n.trim(), done: false }); have.add(norm(n)); }
+  let added = 0;
+  for (const n of names) if (n.trim() && !have.has(norm(n))) { list.push({ id: crypto.randomUUID?.() || String(Math.random()), name: n.trim(), done: false, ...(note ? { for: note } : {}) }); have.add(norm(n)); added++; }
   store.setShopping(list);
+  return added;
+}
+// Which of these names are already on the list (and not ticked off as bought).
+export function onList(names) {
+  const want = new Set(store.shopping().filter((i) => !i.done).map((i) => norm(i.name)));
+  return names.filter((n) => want.has(norm(n)));
 }
 
 export function renderShop(view) {
@@ -38,7 +46,7 @@ export function renderShop(view) {
   const todo = list.filter((i) => !i.done), done = list.filter((i) => i.done);
   const have = new Set(list.map((i) => norm(i.name)));
   const item = (i) => `<li class="${i.done ? 'done' : ''}">
-      <label><input type="checkbox" data-tick="${i.id}" ${i.done ? 'checked' : ''}><span class="box"></span><span class="nm">${esc(i.name)}</span></label>
+      <label><input type="checkbox" data-tick="${i.id}" ${i.done ? 'checked' : ''}><span class="box"></span><span class="nm">${esc(i.name)}${i.for ? `<small class="for">${esc(i.for)}</small>` : ''}</span></label>
       <button class="icon-btn" data-del="${i.id}" aria-label="Remove ${esc(i.name)}">✕</button></li>`;
   view.innerHTML = `
     <h1 class="page-title">Shopping list</h1>

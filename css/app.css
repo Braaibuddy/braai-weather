@@ -588,7 +588,38 @@ html.gate-open body > :not(.gate) { visibility: hidden; }
 .bc-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .bc-tag { font-size: 12.5px; background: var(--surface-2); border-radius: 999px; padding: 3px 8px; }
 .bc-item p { margin: 6px 0 0; font-size: 13px; }
+.bc-tag.sides { background: rgba(120, 190, 90, .16); }
+.bc-tag.starters { background: rgba(245, 179, 1, .16); }
 .bc-empty { margin: 10px 0 0; }
+.bc-day.future { cursor: pointer; color: var(--text); }
+.bc-day.future:hover { background: var(--surface-2); }
+.bc-day.plan { background: rgba(245, 179, 1, .16); color: var(--text); }
+.bc-hint { font-size: 12.5px; margin: 8px 0 0; text-align: center; }
+.bc-h { margin: 14px 0 0; font-size: 14px; color: var(--muted); font-weight: 600; }
+.bc-item.plan { padding: 0; border-color: rgba(245, 179, 1, .35); }
+.bc-open { all: unset; display: block; width: 100%; box-sizing: border-box; padding: 10px 12px; cursor: pointer; }
+.bc-edit { margin-left: auto; font-size: 13px; color: var(--flame); text-decoration: underline; text-underline-offset: 2px; }
+.bc-fc { margin: 6px 0 0; font-size: 13px; font-weight: 600; color: var(--flame); }
+.bc-plan { margin-top: 12px; padding: 12px; border-radius: 14px; background: var(--surface); border: 1.5px solid var(--flame); display: flex; flex-direction: column; gap: 8px; }
+.bc-plan h3 { margin: 0; font: 700 22px/1.1 var(--display); }
+.bc-plan h4 { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: var(--muted); }
+.bc-shop { margin-top: 6px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); display: flex; flex-direction: column; gap: 6px; }
+.bc-shop h4 { margin: 0 !important; color: var(--text) !important; }
+.bc-shop ul { margin: 0; padding-left: 18px; font-size: 14px; columns: 2; column-gap: 16px; }
+.bc-shop li { break-inside: avoid; }
+.bc-shop li.got { color: var(--muted); }
+.bc-shop li small { margin-left: 4px; font-size: 11px; color: #7cc36a; }
+.bc-shop li.got small::before { content: '✓ '; }
+.bc-shop p { margin: 0; font-size: 13.5px; }
+.bc-shop-add { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
+.bc-shop-add input { margin-top: 3px; accent-color: var(--flame); }
+.bl-shop { margin-top: 6px; }
+.bc-shop .link { font-size: 14px; align-self: flex-start; }
+.list .nm small.for { display: block; font-size: 12px; color: var(--muted); font-weight: 400; }
+.bc-plan-foot { display: flex; justify-content: space-between; }
+.bc-plan-foot .link { font-size: 14px; }
+.bc-plan-foot .link.danger { margin-top: 0; }
+.bc-plan-foot #bcClose { margin-left: auto; color: var(--muted); }
 .board-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .board-head .section-title { margin-bottom: 0; }
 .board-note { margin: 10px 2px 0; font-size: 13px; color: var(--muted); }

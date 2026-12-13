@@ -461,6 +461,11 @@ $('#gpsBtn').onclick = () => {
 };
 
 /* ---------- routing ---------- */
+// Short forecast line for a day in the 7-day forecast, for the braai calendar's planner.
+function braaiForecast(day) {
+  const d = state.days?.find((x) => x.date === day);
+  return d && d.score != null ? `Braai score ${d.score.toFixed(1)}${d.window ? ` · best ${fmtWindow(d.window)}` : ''}${state.loc?.name ? ` in ${state.loc.name}` : ''}` : '';
+}
 async function route() {
   const [, tab = 'week', arg, arg2] = (location.hash || '#/week').split('/');
   cleanupPlay();
@@ -469,7 +474,7 @@ async function route() {
   else if (tab === 'shop') renderShop(view);
   else if (tab === 'play') renderPlay(view, [arg, arg2]);
   else if (tab === 'tips') renderTips(view, [arg]);
-  else if (tab === 'alerts') { view.innerHTML = await renderAlerts(arg); bindAlerts(); bindInstall(); mountBraaiCalendar($('#braaiCal', view)); }
+  else if (tab === 'alerts') { view.innerHTML = await renderAlerts(arg); bindAlerts(); bindInstall(); mountBraaiCalendar($('#braaiCal', view), braaiForecast); }
   else if (tab === 'players') renderPlayers(view);
   else if (tab === 'privacy') view.innerHTML = `<section class="card prose">${privacyHTML()}</section><a class="btn ghost wide" href="#/alerts">Back to Settings</a>`;
   else { view.innerHTML = renderWeek(); bindInstall(); if (state.days) mountBraaiAsk(view); }

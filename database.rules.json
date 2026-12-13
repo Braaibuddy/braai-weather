@@ -115,6 +115,16 @@
                 ".validate": "newData.val() === true && $k.matches(/^(wors|chops|steak|chicken|ribs|sosaties|fish|veg|broodjies|other)$/)"
               }
             },
+            "sides": {
+              "$k": {
+                ".validate": "newData.val() === true && $k.matches(/^(pap|chakalaka|broodjies|potsalad|salad|garlic|mielies|squash|veg|other)$/)"
+              }
+            },
+            "starters": {
+              "$k": {
+                ".validate": "newData.val() === true && $k.matches(/^(biltong|chips|cheese|mushrooms|prawns|other)$/)"
+              }
+            },
             "time": {
               ".validate": "newData.isString() && newData.val().matches(/^(morning|lunch|afternoon|evening|night)$/)"
             },
@@ -148,6 +158,25 @@
               "$k": {
                 ".validate": "newData.val() === true && $k.matches(/^(wors|chops|steak|chicken|ribs|sosaties|fish|veg|broodjies|other)$/)"
               }
+            },
+            "sides": {
+              "$k": {
+                ".validate": "newData.val() === true && $k.matches(/^(pap|chakalaka|broodjies|potsalad|salad|garlic|mielies|squash|veg|other)$/)"
+              }
+            },
+            "starters": {
+              "$k": {
+                ".validate": "newData.val() === true && $k.matches(/^(biltong|chips|cheese|mushrooms|prawns|other)$/)"
+              }
+            },
+            "time": {
+              ".validate": "newData.isString() && newData.val().matches(/^(morning|lunch|afternoon|evening|night)$/)"
+            },
+            "people": {
+              ".validate": "newData.isString() && newData.val().matches(/^(1-2|3-5|6-10|10\\+)$/)"
+            },
+            "fire": {
+              ".validate": "newData.isString() && newData.val().matches(/^(wood|charcoal|briquettes|gas)$/)"
             },
             "at": {
               ".validate": "newData.val() === now"

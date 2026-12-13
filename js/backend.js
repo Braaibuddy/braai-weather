@@ -200,6 +200,11 @@ export async function saveBraai(day, entry) {
   const { db, uid, m } = await connect();
   await m.set(m.ref(db, `users/${uid}/braais/${day}`), { ...entry, at: m.serverTimestamp() });
 }
+export async function myBraais() {
+  const { db, uid, m } = await connect();
+  const s = await m.get(m.ref(db, `users/${uid}/braais`));
+  return s.exists() ? s.val() : {};
+}
 // Braai plans: "Are you braaiing today?" answered earlier in the day (yes / maybe / no, and what's going on the fire).
 export async function myPlan(day) {
   const { db, uid, m } = await connect();

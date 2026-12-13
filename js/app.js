@@ -9,7 +9,7 @@ import { online } from './backend.js';
 import { installCardHTML, bindInstall, onInstallChange } from './install.js';
 import { pushSupported, subscribePush, syncPush, removeThisPhone, permission, askPermission } from './push.js';
 import { isApp, listenForAlertTaps, matchStatusBar } from './native.js';
-import { mountBraaiAsk } from './braailog.js';
+import { mountBraaiAsk, mountBraaiCalendar } from './braailog.js';
 import { showGate, handleEmailLink, checkAccount, signedInHint, accountCardHTML, bindAccount, privacyHTML, renderPlayers } from './account.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -289,6 +289,7 @@ async function renderAlerts(arg) {
   return `
     <h1 class="page-title">Settings</h1>
     ${online() ? accountCardHTML() : ''}
+    ${online() ? '<div id="braaiCal"></div>' : ''}
     <h2 class="section-title">Alerts</h2>
     ${installCardHTML('alerts')}
     <section class="card">
@@ -468,7 +469,7 @@ async function route() {
   else if (tab === 'shop') renderShop(view);
   else if (tab === 'play') renderPlay(view, [arg, arg2]);
   else if (tab === 'tips') renderTips(view, [arg]);
-  else if (tab === 'alerts') { view.innerHTML = await renderAlerts(arg); bindAlerts(); bindInstall(); }
+  else if (tab === 'alerts') { view.innerHTML = await renderAlerts(arg); bindAlerts(); bindInstall(); mountBraaiCalendar($('#braaiCal', view)); }
   else if (tab === 'players') renderPlayers(view);
   else if (tab === 'privacy') view.innerHTML = `<section class="card prose">${privacyHTML()}</section><a class="btn ghost wide" href="#/alerts">Back to Settings</a>`;
   else { view.innerHTML = renderWeek(); bindInstall(); if (state.days) mountBraaiAsk(view); }

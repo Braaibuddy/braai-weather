@@ -13,6 +13,7 @@ const YESTERDAY_UNTIL = 12; // until 12:00, ask about yesterday if it wasn't ans
 
 // The questions. Keys are what gets stored, so keep them short and don't rename them.
 export const MEAT = [['wors', '🌭 Boerewors'], ['chops', '🍖 Chops'], ['steak', '🥩 Steak'], ['chicken', '🍗 Chicken'], ['ribs', '🍖 Ribs'], ['sosaties', '🍢 Sosaties'], ['fish', '🐟 Fish'], ['veg', '🌽 Veg'], ['broodjies', '🥪 Braaibroodjies'], ['other', '➕ Other']];
+export const TIME = [['morning', '🌅 Morning'], ['lunch', '☀️ Lunch'], ['afternoon', '🌤️ Afternoon'], ['evening', '🌇 Evening'], ['night', '🌙 Night']];
 export const FIRE = [['wood', '🪵 Wood'], ['charcoal', '⚫ Charcoal'], ['briquettes', '🧱 Briquettes'], ['gas', '🔥 Gas']];
 export const PEOPLE = [['1-2', '1–2'], ['3-5', '3–5'], ['6-10', '6–10'], ['10+', '10+']];
 export const WEATHER = [['perfect', '😎 Perfect'], ['windy', '🌬️ Windy'], ['rainy', '🌧️ Rainy'], ['hot', '🥵 Too hot'], ['cold', '🥶 Too cold']];
@@ -128,6 +129,7 @@ function details(host, ask, view) {
       <p class="eyebrow">Braai log · ${ask.when}</p>
       <h2>How was your braai?</h2>
       <div class="bl-stars" role="radiogroup" aria-label="Your braai out of 5">${[1, 2, 3, 4, 5].map((n) => `<button type="button" role="radio" aria-checked="false" data-s="${n}" aria-label="${n} star${n > 1 ? 's' : ''}">★</button>`).join('')}</div>
+      <h3>When did you braai?</h3>${chips('time', TIME)}
       <h3>What went on the fire?</h3>${chips('meat', MEAT)}
       <h3>What did you braai on?</h3>${chips('fire', FIRE)}
       <h3>How many people?</h3>${chips('people', PEOPLE)}
@@ -145,7 +147,7 @@ function details(host, ask, view) {
     if (!a.stars) { host.querySelector('#blErr').textContent = 'Give your braai some stars first.'; return; }
     const entry = { braai: true, stars: a.stars };
     if (hasMeat(a)) entry.meat = a.meat;
-    for (const q of ['fire', 'people', 'weather', 'forecast']) if (a[q]) entry[q] = a[q];
+    for (const q of ['time', 'fire', 'people', 'weather', 'forecast']) if (a[q]) entry[q] = a[q];
     saveLog(host, ask, view, entry);
   };
   host.querySelector('#blSkip').onclick = () => { draft = null; localStorage.setItem(logKey(ask.day), '1'); mountBraaiAsk(view); };
@@ -190,4 +192,74 @@ async function saving(host, write, done, view) {
     const e = host.querySelector('#blErr') || card.appendChild(Object.assign(document.createElement('p'), { className: 'err', id: 'blErr' }));
     e.textContent = 'Could not save. Check your connection and try again.';
   }
+}
+
+/* ---------- Me tab: my braai calendar ---------- */
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const label = (list, k) => list.find(([key]) => key === k)?.[1] || '';
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const stars = (n) => `<span class="bc-stars" aria-label="${n} out of 5 stars">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>`;
+let calMonth = null; // 'YYYY-MM' being shown
+
+export async function mountBraaiCalendar(el) {
+  if (!el || !be.online() || !signedInHint()) return;
+  el.innerHTML = '<section class="card bcal"><h3>My braai calendar</h3><p class="muted">Loading your braais…</p></section>';
+  let all = {};
+  try { all = (await be.myBraais()) || {}; } catch { el.innerHTML = ''; return; }
+  // Keep this phone's "already answered" list in step with the account.
+  Object.keys(all).forEach((d) => localStorage.setItem(logKey(d), '1'));
+  const braais = Object.entries(all).filter(([, e]) => e?.braai).sort(([a], [b]) => (a < b ? 1 : -1));
+  if (!calMonth) calMonth = (braais[0]?.[0] || dayKey(new Date())).slice(0, 7);
+  draw(el, all, braais);
+}
+
+function draw(el, all, braais, pick) {
+  const [Y, M] = calMonth.split('-').map(Number);
+  const year = String(Y);
+  const thisYear = braais.filter(([d]) => d.startsWith(year));
+  const avg = braais.length ? (braais.reduce((t, [, e]) => t + (e.stars || 0), 0) / braais.length) : 0;
+  const meatCount = {};
+  braais.forEach(([, e]) => Object.keys(e.meat || {}).forEach((k) => { meatCount[k] = (meatCount[k] || 0) + 1; }));
+  const fav = Object.entries(meatCount).sort((a, b) => b[1] - a[1])[0]?.[0];
+  // Month grid, Monday first.
+  const first = new Date(Y, M - 1, 1), days = new Date(Y, M, 0).getDate(), lead = (first.getDay() + 6) % 7;
+  const today = dayKey(new Date());
+  let cells = '<span class="bc-wd">M</span><span class="bc-wd">T</span><span class="bc-wd">W</span><span class="bc-wd">T</span><span class="bc-wd">F</span><span class="bc-wd">S</span><span class="bc-wd">S</span>';
+  cells += '<span></span>'.repeat(lead);
+  for (let d = 1; d <= days; d++) {
+    const key = `${calMonth}-${pad(d)}`, e = all[key];
+    const cls = ['bc-day', e?.braai ? `yes s${e.stars || 0}` : e ? 'no' : '', key === today ? 'today' : '', key === pick ? 'on' : ''].filter(Boolean).join(' ');
+    cells += e?.braai ? `<button class="${cls}" data-day="${key}" aria-label="${d} ${MONTHS[M - 1]}: braai, ${e.stars} stars"><b>${d}</b><span>🔥</span></button>` : `<span class="${cls}"><b>${d}</b></span>`;
+  }
+  const month = braais.filter(([d]) => d.startsWith(calMonth));
+  const row = ([d, e]) => {
+    const dt = new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
+    const meat = Object.keys(e.meat || {}).map((k) => `<span class="bc-tag">${label(MEAT, k)}</span>`).join('');
+    const bits = [label(FIRE, e.fire), e.people ? `👥 ${label(PEOPLE, e.people)} people` : '', label(WEATHER, e.weather), e.forecast ? `Forecast: ${label(FORECAST, e.forecast)}` : ''].filter(Boolean);
+    return `<li class="bc-item${d === pick ? ' on' : ''}" id="bc-${d}">
+        <div class="bc-top"><b>${WD[dt.getDay()]} ${dt.getDate()} ${MONTHS[dt.getMonth()].slice(0, 3)}</b>${e.time ? `<span class="muted">${label(TIME, e.time)}</span>` : ''}${stars(e.stars || 0)}</div>
+        ${meat ? `<div class="bc-tags">${meat}</div>` : ''}
+        ${bits.length ? `<p class="muted">${bits.map(esc).join(' · ')}</p>` : ''}
+      </li>`;
+  };
+  el.innerHTML = `<section class="card bcal">
+      <h3>My braai calendar</h3>
+      ${braais.length ? `<div class="bc-stats">
+        <div><b>${thisYear.length}</b><span>braai${thisYear.length === 1 ? '' : 's'} in ${year}</span></div>
+        <div><b>${avg.toFixed(1)}★</b><span>average</span></div>
+        <div><b>${fav ? label(MEAT, fav).split(' ')[0] : '–'}</b><span>${fav ? esc(label(MEAT, fav).split(' ').slice(1).join(' ')) : 'favourite'}</span></div>
+      </div>` : ''}
+      <div class="bc-nav"><button class="btn ghost" id="bcPrev" aria-label="Previous month">‹</button><b>${MONTHS[M - 1]} ${Y}</b><button class="btn ghost" id="bcNext" aria-label="Next month">›</button></div>
+      <div class="bc-grid">${cells}</div>
+      ${month.length ? `<ul class="bc-list">${month.map(row).join('')}</ul>`
+        : `<p class="muted bc-empty">${braais.length ? 'No braais logged this month.' : 'No braais logged yet. Answer "Did you braai today?" on the Week page and your braais show up here.'}</p>`}
+    </section>`;
+  const move = (n) => { const d = new Date(Y, M - 1 + n, 1); calMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; draw(el, all, braais); };
+  el.querySelector('#bcPrev').onclick = () => move(-1);
+  el.querySelector('#bcNext').onclick = () => move(1);
+  el.querySelectorAll('.bc-day[data-day]').forEach((b) => b.onclick = () => {
+    draw(el, all, braais, b.dataset.day);
+    el.querySelector(`#bc-${b.dataset.day}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
 }

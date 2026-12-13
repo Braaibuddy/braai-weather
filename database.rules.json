@@ -115,6 +115,9 @@
                 ".validate": "newData.val() === true && $k.matches(/^(wors|chops|steak|chicken|ribs|sosaties|fish|veg|broodjies|other)$/)"
               }
             },
+            "time": {
+              ".validate": "newData.isString() && newData.val().matches(/^(morning|lunch|afternoon|evening|night)$/)"
+            },
             "fire": {
               ".validate": "newData.isString() && newData.val().matches(/^(wood|charcoal|briquettes|gas)$/)"
             },

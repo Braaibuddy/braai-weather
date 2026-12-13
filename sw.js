@@ -1,5 +1,5 @@
 // Braaicast service worker: offline app shell, cached forecasts, push notifications.
-const VERSION = 'v45';
+const VERSION = 'v46';
 const SHELL = `braai-shell-${VERSION}`;
 const RUNTIME = 'braai-runtime';
 const ASSETS = [

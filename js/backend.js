@@ -189,6 +189,18 @@ export async function deleteAccount(password) {
   fb = null;
 }
 
+/* ---------- braai log ---------- */
+// One entry per evening: did you braai, and if so how it went. Kept with the account (users/{uid}/braais/{day}).
+export async function myBraai(day) {
+  const { db, uid, m } = await connect();
+  const s = await m.get(m.ref(db, `users/${uid}/braais/${day}`));
+  return s.exists() ? s.val() : null;
+}
+export async function saveBraai(day, entry) {
+  const { db, uid, m } = await connect();
+  await m.set(m.ref(db, `users/${uid}/braais/${day}`), { ...entry, at: m.serverTimestamp() });
+}
+
 /* ---------- morning alerts ---------- */
 // One entry per phone, under the player's account. Only the GitHub morning job (admin) reads them all.
 export async function savePush(id, data) {
@@ -316,6 +328,19 @@ export async function watchLeaderboard(day, cb, limit = 25) {
   });
 }
 
+// Adds up the daily quiz scores for the given days (e.g. Monday to today). Returns [{uid, name, score, days}], best first.
+export async function weekBoard(days) {
+  const { db, m } = await connect();
+  const snaps = await Promise.all(days.map((d) => m.get(m.ref(db, `daily/${d}`)).catch(() => null)));
+  const t = {};
+  snaps.forEach((s) => s?.forEach((c) => {
+    const v = c.val() || {};
+    const r = t[c.key] || (t[c.key] = { uid: c.key, name: v.name, score: 0, days: 0 });
+    r.score += v.score || 0; r.days++; if (v.name) r.name = v.name;
+  }));
+  return Object.values(t).sort((a, b) => b.score - a.score || b.days - a.days);
+}
+
 /* ---------- live rooms ---------- */
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I or O, easy to read out loud
 
@@ -365,6 +390,24 @@ export async function watchStrokes(code, turn, cb) {
 export async function clearSketch(code, turn) {
   const { db, m } = await connect();
   await m.remove(m.ref(db, `sketch/${code}/${turn}`));
+}
+
+// Pictionary guesses, shown live to everyone in the room: wrong ones with their text, right ones only as "got it".
+export async function addGuess(code, turn, name, guess, ok = false) {
+  const { db, uid, m } = await connect();
+  const g = { u: uid, n: String(name || 'Someone').slice(0, 20), at: m.serverTimestamp() };
+  if (ok) g.ok = true; else g.g = String(guess).slice(0, 40);
+  await m.set(m.push(m.ref(db, `guesses/${code}/${turn}`)), g);
+}
+// Calls cb(guess) for every guess of a turn, old and new. Returns unsubscribe.
+export async function watchGuesses(code, turn, cb) {
+  const { db, m } = await connect();
+  return m.onChildAdded(m.ref(db, `guesses/${code}/${turn}`), (s) => cb(s.val()));
+}
+// Host only: throw away a finished turn's guesses.
+export async function clearGuesses(code, turn) {
+  const { db, m } = await connect();
+  await m.remove(m.ref(db, `guesses/${code}/${turn}`));
 }
 
 // Share which questions this phone has already had, so the host can pick fresh ones (compact base-36 list).

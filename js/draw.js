@@ -42,7 +42,7 @@ export function isRight(guess, word) {
 const blanks = (word) => word.split(' ').map((w) => w.replace(/[A-Za-z]/g, '_ ').trim()).join('&nbsp;&nbsp;&nbsp;');
 
 export function drawRoom(view, code, { esc, shuffle, track, timer, later }) {
-  let room = null, lastKey = '', layoutKey = '', advancing = '', stopStrokes = null;
+  let room = null, lastKey = '', layoutKey = '', advancing = '', stopStrokes = null, stopGuesses = null;
   let strokes = [], canvas = null, cx = null, color = 0, size = 1;
 
   const me = () => be.me();
@@ -104,6 +104,24 @@ export function drawRoom(view, code, { esc, shuffle, track, timer, later }) {
     be.watchStrokes(code, turnKey(), (s) => { if (!s || mine !== gen) return; strokes.push(s); paint(s); })
       .then((u) => { if (mine !== gen) { u(); return; } stopStrokes = u; track(u); }).catch(() => {});
   };
+
+  // Everyone's guesses this turn, live: wrong ones with what they typed, right ones as "got it" (never the word).
+  let ggen = 0;
+  const listenGuesses = () => {
+    stopGuesses?.(); stopGuesses = null;
+    const mine = ++ggen, feed = view.querySelector('#pFeed');
+    if (feed) feed.innerHTML = '';
+    be.watchGuesses(code, turnKey(), (g) => {
+      const f = view.querySelector('#pFeed');
+      if (!g || mine !== ggen || !f) return;
+      const li = document.createElement('li');
+      li.className = g.ok ? 'ok' : '';
+      li.innerHTML = g.ok ? `✅ <b>${esc(g.n)}</b> got it!` : `<b>${esc(g.n)}</b> ${esc(g.g)}`;
+      f.prepend(li);
+      while (f.children.length > 30) f.lastChild.remove();
+    }).then((u) => { if (mine !== ggen) { u(); return; } stopGuesses = u; track(u); }).catch(() => {});
+  };
+  const myName = () => players().find((p) => p.uid === me())?.name || 'Someone';
 
   // The drawer's finger: draw locally straight away, and send the line in short pieces so others see it appear live.
   const enableDrawing = () => {
@@ -168,6 +186,7 @@ export function drawRoom(view, code, { esc, shuffle, track, timer, later }) {
     later(() => {
       if (!room || meta().status !== 'reveal') return;
       be.clearSketch(code, done).catch(() => {});
+      be.clearGuesses(code, done).catch(() => {});
       const nt = (meta().t || 0) + 1;
       be.setStage(code, nt < totalTurns()
         ? { status: 'draw', t: nt, drawer: drawerOf(nt), qAt: 'now', last: null, fastest: null }
@@ -206,10 +225,11 @@ export function drawRoom(view, code, { esc, shuffle, track, timer, later }) {
         <div class="p-canvas"><canvas id="pCanvas" aria-label="Drawing"></canvas></div>
         <div id="pTools"></div>
         <div id="pOpts"></div>
+        <ul class="p-feed" id="pFeed" aria-live="polite" aria-label="Guesses"></ul>
         <div class="qfoot" id="pFoot"></div>
       </section>`;
     canvas = view.querySelector('#pCanvas'); cx = null; strokes = [];
-    sizeCanvas(); listenStrokes();
+    sizeCanvas(); listenStrokes(); listenGuesses();
     if (iDraw() && m.status === 'draw') {
       enableDrawing();
       const tools = view.querySelector('#pTools');
@@ -248,8 +268,10 @@ export function drawRoom(view, code, { esc, shuffle, track, timer, later }) {
           form.querySelectorAll('input,button').forEach((x) => { x.disabled = true; });
           tryEl.innerHTML = '<span class="good">✅ Got it!</span>';
           be.answer(code, ansKey(), 1).catch(() => {});
+          be.addGuess(code, turnKey(), myName(), '', true).catch(() => {});
         } else {
           tryEl.innerHTML = `<span class="bad">❌ Not “${esc(g)}”, try again</span>`;
+          be.addGuess(code, turnKey(), myName(), g).catch(() => {});
           input.value = ''; input.focus();
         }
       };
@@ -284,8 +306,8 @@ export function drawRoom(view, code, { esc, shuffle, track, timer, later }) {
 
   const render = () => {
     const m = meta();
-    if (m.status === 'lobby') { layoutKey = ''; gen++; stopStrokes?.(); return lobby(); }
-    if (m.status === 'end') { layoutKey = ''; gen++; stopStrokes?.(); return end(); }
+    if (m.status === 'lobby') { layoutKey = ''; gen++; ggen++; stopStrokes?.(); stopGuesses?.(); return lobby(); }
+    if (m.status === 'end') { layoutKey = ''; gen++; ggen++; stopStrokes?.(); stopGuesses?.(); return end(); }
     // Keep the canvas between updates in a turn; rebuild only for a new turn or when the drawing stops (reveal).
     const lk = `${turnKey()}-${m.status === 'reveal' && iDraw() ? 'r' : 'd'}`;
     if (lk !== layoutKey || !view.querySelector('#pCanvas')) { layoutKey = lk; turnLayout(); }

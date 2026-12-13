@@ -10,7 +10,13 @@ const CATS = { braai: '🔥 Braai', food: '🍽️ Food', slang: '💬 Slang', s
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = (n) => String(n).padStart(2, '0');
-const today = () => { const n = new Date(); return `${n.getFullYear()}-${pad(n.getMonth() + 1)}-${pad(n.getDate())}`; };
+const dayKey = (n) => `${n.getFullYear()}-${pad(n.getMonth() + 1)}-${pad(n.getDate())}`;
+const today = () => dayKey(new Date());
+// The days of this week (Monday up to today), or of an earlier week (back = 1 is last week, all 7 days).
+const weekDays = (back = 0) => {
+  const n = new Date(), mon = new Date(n.getFullYear(), n.getMonth(), n.getDate() - ((n.getDay() + 6) % 7) - 7 * back);
+  return Array.from({ length: 7 }, (_, i) => new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i)).filter((d) => d <= n).map(dayKey);
+};
 const getName = () => localStorage.getItem('braai:name') || '';
 const setName = (n) => localStorage.setItem('braai:name', n.trim().slice(0, 20));
 const isOwner = () => localStorage.getItem('braai:owner') === '1';
@@ -116,7 +122,10 @@ function home(view) {
       </div>
       <div class="quiz-badge" aria-hidden="true">🔥</div>
     </section>
-    ${on ? `<h2 class="section-title">Today's leaderboard</h2><ol class="board" id="board"><li class="muted pad">Loading…</li></ol>` : ''}
+    ${on ? `<div class="board-head"><h2 class="section-title">Leaderboard</h2>
+      <div class="seg" role="radiogroup" id="bTab"><button role="radio" aria-checked="true" data-b="day">Today</button><button role="radio" aria-checked="false" data-b="week">This week</button></div></div>
+      <p class="board-note" id="bNote" hidden></p>
+      <ol class="board" id="board"><li class="muted pad">Loading…</li></ol>` : ''}
     ${on ? `
     <h2 class="section-title">Play with friends</h2>
     <section class="card">
@@ -138,12 +147,31 @@ function home(view) {
   if (!on) return;
   if (!mine) be.myDaily(day).then((r) => { if (r) { localStorage.setItem(`braai:daily:${day}`, JSON.stringify({ score: r.score, correct: r.correct })); if (/^#\/play\/?$/.test(location.hash)) renderPlay(view); } }).catch(() => {});
 
-  be.watchLeaderboard(day, (rows) => {
+  // Leaderboard: today's scores (live), or this week's totals (Monday to today, resets every Monday).
+  let tab = 'day', dayRows = null, weekRows = null;
+  const showBoard = () => {
     const el = view.querySelector('#board'); if (!el) return;
-    const meId = be.me();
-    el.innerHTML = rows.length ? rows.map((r, i) => `<li class="${r.uid === meId ? 'me' : ''}"><span class="rank">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="nm">${esc(r.name)}</span><span class="sc">${r.score}</span></li>`).join('')
-      : '<li class="muted pad">No scores yet today. Be the first!</li>';
-  }).then((u) => S.unsubs.push(u)).catch(() => { const el = view.querySelector('#board'); if (el) el.innerHTML = '<li class="muted pad">Leaderboard needs a connection.</li>'; });
+    const rows = tab === 'day' ? dayRows : weekRows, meId = be.me();
+    if (!rows) { el.innerHTML = '<li class="muted pad">Loading…</li>'; return; }
+    el.innerHTML = rows.length ? rows.slice(0, 25).map((r, i) => `<li class="${r.uid === meId ? 'me' : ''}"><span class="rank">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="nm">${esc(r.name)}${tab === 'week' ? ` <small class="muted">· ${r.days} day${r.days === 1 ? '' : 's'}</small>` : ''}</span><span class="sc">${r.score}</span></li>`).join('')
+      : `<li class="muted pad">${tab === 'day' ? 'No scores yet today. Be the first!' : 'No scores yet this week. Be the first!'}</li>`;
+    view.querySelector('#bNote').hidden = tab !== 'week';
+  };
+  const loadWeek = async () => {
+    try {
+      const [now, last] = await Promise.all([be.weekBoard(weekDays()), be.weekBoard(weekDays(1))]);
+      weekRows = now;
+      const champ = last[0], note = view.querySelector('#bNote');
+      if (note) note.innerHTML = `Every day's quiz score adds up. Resets on Monday.${champ ? ` 🏆 Last week's champ: <b>${esc(champ.name)}</b> (${champ.score} pts)` : ''}`;
+    } catch { weekRows = []; }
+    showBoard();
+  };
+  view.querySelectorAll('#bTab [data-b]').forEach((b) => b.onclick = () => {
+    tab = b.dataset.b; view.querySelectorAll('#bTab [data-b]').forEach((x) => x.setAttribute('aria-checked', x === b));
+    if (tab === 'week') loadWeek(); else showBoard();
+  });
+  be.watchLeaderboard(day, (rows) => { dayRows = rows; if (tab === 'day') showBoard(); })
+    .then((u) => S.unsubs.push(u)).catch(() => { const el = view.querySelector('#board'); if (el) el.innerHTML = '<li class="muted pad">Leaderboard needs a connection.</li>'; });
 
   let n = 8;
   view.querySelectorAll('#qCount [data-n]').forEach((b) => b.onclick = () => {

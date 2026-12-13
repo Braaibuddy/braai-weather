@@ -135,6 +135,25 @@
             }
           }
         },
+        "plans": {
+          "$day": {
+            ".validate": "$day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.hasChildren(['plan', 'at'])",
+            "plan": {
+              ".validate": "newData.isString() && newData.val().matches(/^(yes|maybe|no)$/)"
+            },
+            "meat": {
+              "$k": {
+                ".validate": "newData.val() === true && $k.matches(/^(wors|chops|steak|chicken|ribs|sosaties|fish|veg|broodjies|other)$/)"
+              }
+            },
+            "at": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
         "$other": {
           ".validate": false
         }

@@ -553,7 +553,7 @@ html.gate-open body > :not(.gate) { visibility: hidden; }
 .braai-ask h2 { margin: 2px 0 4px; font: 700 24px/1.1 var(--display); }
 .braai-ask h3 { margin: 8px 0 0; font-size: 14px; font-weight: 600; color: var(--muted); }
 .braai-ask.done p { margin: 0; font-weight: 600; }
-.bl-yesno { display: flex; gap: 8px; } .bl-yesno .btn { flex: 1; }
+.bl-yesno { display: flex; gap: 8px; } .bl-yesno .btn { flex: 1; padding-left: 8px; padding-right: 8px; }
 .bl-stars { display: flex; gap: 4px; }
 .bl-stars button { background: none; border: 0; padding: 2px; font-size: 34px; line-height: 1; color: var(--line); cursor: pointer; }
 .bl-stars button.on { color: #f5b301; }

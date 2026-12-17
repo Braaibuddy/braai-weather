@@ -38,14 +38,23 @@ export const COPY = {
 
 // Gas / wood / charcoal / indoors / outdoors, each marked Go, Maybe or No for the day.
 const WORD = { yes: 'Go', maybe: 'Maybe', no: 'No' };
+// Line icons in the same style as the rest of the app (stroke, currentColor).
+const svg = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`;
+export const OPT_ICON = {
+  gas: svg('<path d="M9 7.5h6a3 3 0 0 1 3 3V19a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-8.5a3 3 0 0 1 3-3Z"/><path d="M10 7.5V4.5h4v3M6 12.5h12M6 17h12"/>'),
+  wood: svg('<ellipse cx="17" cy="11" rx="3" ry="4"/><circle cx="17" cy="11" r="1.2"/><path d="M17 7H6a3 4 0 0 0 0 8h11M5 19h14"/>'),
+  charcoal: svg('<path d="M4.5 11.5a7.5 6 0 0 1 15 0Z"/><path d="M11 4.5h2M4.5 13.5h15a7.5 4.5 0 0 1-15 0Z"/><path d="M8 17l-2 4M16 17l2 4"/>'),
+  indoors: svg('<path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>'),
+  outdoors: svg('<path d="M12 15.5a5 5 0 0 0 4.8-6.4A4.8 4.8 0 0 0 12 3.5a4.8 4.8 0 0 0-4.8 5.6A5 5 0 0 0 12 15.5Z"/><path d="M12 21v-9M9.5 12.5 12 14.5M5 21h14"/>'),
+};
 export const BEST_NAME = { wood: 'Wood braai', charcoal: 'Charcoal, lid on', gas: 'Gas grill', indoors: 'Indoor braai' };
 export function optionsHTML(day, title = 'How to braai today') {
   const best = bestOption(day), opts = braaiOptions(day);
   const b = opts.find((o) => o.key === best);
   const chips = opts.map((o) => `
-    <li class="opt ${o.state}${o.key === best ? ' best' : ''}"><span class="oi" aria-hidden="true">${o.icon}</span><span class="ol">${o.label}</span><span class="os">${WORD[o.state]}</span></li>`).join('');
+    <li class="opt ${o.state}${o.key === best ? ' best' : ''}"><span class="oi" aria-hidden="true">${OPT_ICON[o.key] || o.icon}</span><span class="ol">${o.label}</span><span class="os">${WORD[o.state]}</span></li>`).join('');
   return `<div class="braai-opts">
-    <div class="bo-best"><span class="bb-icon" aria-hidden="true">${b.icon}</span><span class="bb-text"><small>Best way ${title.endsWith('today') ? 'today' : 'to braai'}</small><b>${BEST_NAME[best]}</b></span></div>
+    <div class="bo-best"><span class="bb-icon" aria-hidden="true">${OPT_ICON[b.key] || b.icon}</span><span class="bb-text"><small>Best way ${title.endsWith('today') ? 'today' : 'to braai'}</small><b>${BEST_NAME[best]}</b></span></div>
     <p class="bo-title">${title}</p><ul>${chips}</ul></div>`;
 }
 

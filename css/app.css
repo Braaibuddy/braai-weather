@@ -488,19 +488,20 @@ html.gate-open body > :not(.gate) { visibility: hidden; }
   border: 1.5px solid var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); text-align: center; }
 .opt.yes { --c: #2fa862; } .opt.maybe { --c: #e3a21a; } .opt.no { --c: #ef3e23; }
 .opt.no .oi, .opt.no .ol { opacity: .55; }
-.opt .oi { font-size: 20px; line-height: 1; }
+.opt .oi { font-size: 24px; line-height: 1; display: flex; color: var(--text); }
+.opt .oi svg { stroke-width: 1.6; }
 .opt .ol { font-size: 12px; font-weight: 600; line-height: 1.1; color: var(--text); }
 .opt .os { font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--c); }
 .intro-meta .braai-opts { max-width: 340px; margin: 16px auto 0; }
 .intro-meta .bo-title { color: #6f6258; text-align: center; }
-.intro-meta .opt .ol { color: #1c1412; }
+.intro-meta .opt .ol, .intro-meta .opt .oi { color: #1c1412; }
 .intro-meta .opt.yes { --c: #1f8a4c; } .intro-meta .opt.maybe { --c: #b97c00; }
 /* How to braai inside the day page's orange card */
 .hero { flex-wrap: wrap; }
 .hero .braai-opts { flex: 1 0 100%; margin: 4px 0 0; position: relative; z-index: 1; }
 .hero .bo-title { color: inherit; opacity: .8; }
 .hero .opt { border: 0; background: rgba(28, 20, 18, .28); padding: 10px 2px 8px; }
-.hero .opt .ol { color: var(--cream); }
+.hero .opt .ol, .hero .opt .oi { color: var(--cream); }
 .hero .opt .os { color: #fff; background: var(--c); padding: 2px 7px; border-radius: 999px; margin-top: 2px; }
 .hero .opt.no { background: rgba(28, 20, 18, .14); }
 .hero .opt.no .os { background: #1c1412; color: #f3e9d8; }
@@ -509,7 +510,8 @@ html.gate-open body > :not(.gate) { visibility: hidden; }
 /* Best way badge: the top pick's icon, big */
 .bo-best { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 10px 14px; border-radius: 16px;
   background: color-mix(in srgb, var(--text) 8%, transparent); border: 1.5px solid #2fa862; text-align: left; }
-.bb-icon { font-size: 38px; line-height: 1; }
+.bb-icon { font-size: 34px; line-height: 1; display: flex; padding: 8px; border-radius: 12px; background: color-mix(in srgb, currentColor 10%, transparent); }
+.bb-icon svg { stroke-width: 1.6; }
 .bb-text { display: flex; flex-direction: column; gap: 2px; }
 .bb-text small { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
 .bb-text b { font: 700 22px/1.05 var(--display, inherit); }
@@ -523,7 +525,7 @@ html.gate-open body > :not(.gate) { visibility: hidden; }
 .intro .meter { width: min(300px, 74vw, 30vh); }
 .intro .meter { width: min(300px, 74vw, 27vh); }
 .intro-meta .bo-best { padding: 8px 12px; margin-bottom: 10px; }
-.intro-meta .bb-icon { font-size: 32px; }
+.intro-meta .bb-icon { font-size: 28px; }
 .intro-meta .bo-title { margin-bottom: 6px; }
 .intro-meta .planb { margin-top: 8px; padding: 7px 12px; }
 /* Keep the title and score ring side by side now the hero wraps (for the How to braai row) */

@@ -2,12 +2,13 @@
 // The numbers come from the GitHub insights job (scripts/insights.mjs), saved each morning.
 import * as be from './backend.js';
 import { OWNER_UID } from './config.js';
+import { OPT_ICON } from './intro.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LABEL = {
   times: { morning: '🌅 Morning', lunch: '☀️ Lunch', afternoon: '🌤️ Afternoon', evening: '🌇 Evening', night: '🌙 Night' },
   group: { '1-2': '1–2 people', '3-5': '3–5 people', '6-10': '6–10 people', '10+': '10+ people' },
-  fire: { wood: '🪵 Wood', charcoal: '⚫ Charcoal', briquettes: '🧱 Briquettes', gas: '🔥 Gas' },
+  fire: Object.fromEntries([['wood', 'Wood'], ['charcoal', 'Charcoal'], ['briquettes', 'Briquettes'], ['gas', 'Gas']].map(([k, t]) => [k, { html: `${OPT_ICON[k]}${t}` }])),
   weather: { perfect: '😎 Perfect', windy: '🌬️ Windy', rainy: '🌧️ Rainy', hot: '🥵 Too hot', cold: '🥶 Too cold' },
   forecast: { spot: '🎯 Spot on', close: '👌 Close', off: '🙈 Way off' },
 };
@@ -19,7 +20,7 @@ function bars(obj, labels = {}, order = null, raw = false) {
   const total = rows.reduce((t, [, n]) => t + n, 0);
   if (!total) return '<p class="muted">Nothing yet.</p>';
   const max = Math.max(...rows.map(([, n]) => n));
-  return `<ul class="ins-bars">${rows.map(([k, n]) => `<li><span class="ins-k">${esc(labels[k] || k)}</span><span class="ins-bar"><i style="width:${(n / max) * 100}%"></i></span><b>${raw ? n : `${Math.round((n / total) * 100)}%`}</b></li>`).join('')}</ul>`;
+  return `<ul class="ins-bars">${rows.map(([k, n]) => `<li><span class="ins-k">${labels[k]?.html ?? esc(labels[k] || k)}</span><span class="ins-bar"><i style="width:${(n / max) * 100}%"></i></span><b>${raw ? n : `${Math.round((n / total) * 100)}%`}</b></li>`).join('')}</ul>`;
 }
 // Top-list for [{ name, people, times }].
 function tops(list, of, unit = 'people') {

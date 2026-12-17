@@ -8,6 +8,7 @@ import { signedInHint } from './account.js';
 import { addItems, onList, removeFor } from './shop.js';
 import { store } from './store.js';
 import { BUTTONS, ingredientsFor } from './recipes.js';
+import { OPT_ICON } from './intro.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -70,7 +71,9 @@ function shopBox(el, a, bought = []) {
   return { draw, commit, buys };
 }
 export const TIME = [['morning', '🌅 Morning'], ['lunch', '☀️ Lunch'], ['afternoon', '🌤️ Afternoon'], ['evening', '🌇 Evening'], ['night', '🌙 Night']];
-export const FIRE = [['wood', '🪵 Wood'], ['charcoal', '⚫ Charcoal'], ['briquettes', '🧱 Briquettes'], ['gas', '🔥 Gas']];
+export const FIRE = [['wood', 'Wood'], ['charcoal', 'Charcoal'], ['briquettes', 'Briquettes'], ['gas', 'Gas']];
+// The fire chips get the same line icons as the How to braai card.
+const FIRE_CHIPS = FIRE.map(([k, t]) => [k, `${OPT_ICON[k]}${t}`]);
 export const PEOPLE = [['1-2', '1–2'], ['3-5', '3–5'], ['6-10', '6–10'], ['10+', '10+']];
 export const WEATHER = [['perfect', '😎 Perfect'], ['windy', '🌬️ Windy'], ['rainy', '🌧️ Rainy'], ['hot', '🥵 Too hot'], ['cold', '🥶 Too cold']];
 export const FORECAST = [['spot', '🎯 Spot on'], ['close', '👌 Close'], ['off', '🙈 Way off']];
@@ -216,7 +219,7 @@ function details(host, ask, view) {
       <div class="bl-stars" role="radiogroup" aria-label="Your braai out of 5">${[1, 2, 3, 4, 5].map((n) => `<button type="button" role="radio" aria-checked="false" data-s="${n}" aria-label="${n} star${n > 1 ? 's' : ''}">★</button>`).join('')}</div>
       <h3>When did you braai?</h3>${chips('time', TIME)}
       ${foodQs('h3', true)}
-      <h3>What did you braai on?</h3>${chips('fire', FIRE)}
+      <h3>What did you braai on?</h3>${chips('fire', FIRE_CHIPS)}
       <h3>How many people?</h3>${chips('people', PEOPLE)}
       <h3>How was the weather?</h3>${chips('weather', WEATHER)}
       <h3>Did Braaicast get the weather right?</h3>${chips('forecast', FORECAST)}
@@ -528,7 +531,7 @@ function planner(box, day) {
       <h4>When?</h4>${chips('time', TIME)}
       ${foodQs('h4', false)}
       <h4>How many people?</h4>${chips('people', PEOPLE)}
-      <h4>What will you braai on?</h4>${chips('fire', FIRE)}
+      <h4>What will you braai on?</h4>${chips('fire', FIRE_CHIPS)}
       <div class="bc-shop" id="bcShop"></div>
       <button class="btn btn-fire wide" id="bcSave">${had ? 'Save changes' : 'Save my plan'}</button>
       <p class="err" id="bcErr" role="alert"></p>

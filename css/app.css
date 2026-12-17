@@ -695,3 +695,4 @@ body.page main { padding-top: 24px; }
 .ins-bars b, .ins-top b { min-width: 42px; text-align: right; font-weight: 600; } .ins-top b small { color: var(--muted); font-weight: 400; }
 .ins-note { font-size: 12.5px; margin: 8px 0 0; }
 .bc-learn { font-size: 12.5px; margin: 6px 0 0; text-align: center; }
+.bl-chip svg, .ins-k svg { font-size: 1.15em; vertical-align: -.22em; margin-right: 5px; stroke-width: 1.7; }

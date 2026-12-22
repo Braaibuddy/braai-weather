@@ -3,7 +3,7 @@
 import * as be from './backend.js';
 import { OWNER_UID } from './config.js';
 import { postStats, standings, weekStart, MIN_RATINGS } from './top.js';
-import { shrinkPhoto, loadPhotos, forgetPhoto } from './photo.js';
+import { shrinkPhoto, loadPhotos, forgetPhoto, photo } from './photo.js';
 import { OPT_ICON } from './intro.js';
 import { isApp } from './native.js';
 
@@ -18,6 +18,26 @@ const BOOK = svg('<path d="M12 6.5C10 5 7 4.5 3.5 4.5v13.5c3.5 0 6.5.5 8.5 2 2-1
 const BUBBLE = svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.8A8 8 0 1 1 21 12Z"/>');
 const ui = { kind: 'all', sort: 'new' };   // list filters, kept while the app is open
 let data = null;                           // last tipsData()
+const WHATSAPP = svg('<path d="M3.5 20.5l1.3-4.4a8.5 8.5 0 1 1 3.2 3.1Z"/><path d="M9 8.2c-.9.6-.8 2 .4 3.9 1.3 2 3.2 3.4 4.7 3.5 1 0 1.8-.7 1.9-1.6l-2-1.1-1 1c-1.2-.5-2.2-1.5-2.8-2.7l1-1-.9-2Z"/>');
+const waButton = (id) => `<button type="button" class="talk wa" data-wa="${esc(id)}">${WHATSAPP}WhatsApp</button>`;
+
+// On a phone's browser the share sheet opens, with the photo and the words (pick WhatsApp there).
+// Elsewhere, and in the Android app, WhatsApp opens with the words and a link.
+async function toWhatsApp(id) {
+  const t = data?.tips[id];
+  if (!t) return;
+  const link = `${location.origin}${location.pathname}#/tips/${id}`;
+  const text = `${t.kind === 'recipe' ? '📖 Braai recipe' : '🔥 On the braai'}: ${t.title}\nBy ${t.name} on Braaicast\n${link}`;
+  if (t.photo && navigator.canShare && matchMedia('(pointer: coarse)').matches) {
+    try {
+      const file = new File([await (await fetch(await photo(id))).blob()], 'braai.jpg', { type: 'image/jpeg' });
+      if (navigator.canShare({ files: [file], text })) { await navigator.share({ files: [file], text }); return; }
+    } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+  if (!window.open(url, '_blank')) location.href = url;
+}
+const bindShare = (root) => root.querySelectorAll('[data-wa]').forEach((b) => b.onclick = async () => { b.disabled = true; try { await toWhatsApp(b.dataset.wa); } finally { b.disabled = false; } });
 const blank = (kind = 'braai') => ({ kind, title: '', body: '', photo: null });
 let draft = blank();
 
@@ -78,7 +98,7 @@ async function renderList(view) {
             ${t.body ? `<p class="snip">${esc(t.body.slice(0, 140))}${t.body.length > 140 ? '…' : ''}</p>` : ''}
           </a>
           <footer>${mine ? `<span>${t.s.n ? ratingLine(t.s) : '<span class="muted">No stars yet</span>'}</span>` : `<span class="give">${starButtons(t.id, my)}${t.s.n ? `<span class="muted">${t.s.avg.toFixed(1)} (${t.s.n})</span>` : ''}</span>`}
-            <a class="talk" href="${link}">${BUBBLE}${t.c ? plural(t.c, 'comment') : 'Comment'}</a></footer>
+            <span class="acts"><a class="talk" href="${link}">${BUBBLE}${t.c ? plural(t.c, 'comment') : 'Comment'}</a>${waButton(t.id)}</span></footer>
         </article>`;
     };
     const EMPTY = {
@@ -107,7 +127,7 @@ async function renderList(view) {
           <p class="muted small">Stars from other players on posts shared this week. You need ${MIN_RATINGS}+ ratings to win. Posts always stay.</p>`
           : '<p class="muted">Nobody has posted this week yet. Show your braai and you\'re in the lead.</p>'}
       </section>`;
-    loadPhotos(view);
+    loadPhotos(view); bindShare(view);
     view.querySelectorAll('[data-rate]').forEach((b) => b.onclick = async () => {
       const id = b.dataset.post, n = +b.dataset.rate, all = [...b.parentElement.children];
       all.forEach((x) => { x.disabled = true; x.classList.toggle('on', +x.dataset.rate <= n); });
@@ -182,7 +202,7 @@ function renderNew(view) {
       <label class="field">${recipe ? 'Name of the recipe' : 'What\'s on the braai?'}<input id="tTitle" maxlength="80" required placeholder="${recipe ? 'e.g. Ouma\'s peri-peri chicken' : 'e.g. boerewors, lamb chops and braaibroodjies'}" value="${esc(draft.title)}"></label>
       <label class="field">${recipe ? 'Ingredients and method' : 'Say something about it (optional)'}
         <textarea id="tBody" rows="${recipe ? 9 : 3}" maxlength="3000" ${recipe ? 'required' : ''} placeholder="${recipe ? 'What you need…\n\nHow to make it…' : 'Who\'s coming, what\'s the secret, how\'s the fire?'}">${esc(draft.body)}</textarea></label>
-      <p class="muted small">Everyone on Braaicast can see your post, with your name. Ask before you show other people's faces. No rude stuff and no adverts: those posts get removed.</p>
+      <p class="muted small">Everyone on Braaicast can see your post, with your name, and share it on WhatsApp. Ask before you show other people's faces. No rude stuff and no adverts: those posts get removed.</p>
       <button class="btn btn-fire wide" id="tPost">Post it</button>
     </form>`;
   const f = view.querySelector('#tipForm'), title = f.querySelector('#tTitle'), body = f.querySelector('#tBody'), pErr = f.querySelector('#pErr');
@@ -250,6 +270,7 @@ async function renderPost(view, id) {
             <p class="muted small">${myStars ? `You gave it ${myStars}. Tap again to change.` : 'Tap the stars to rate it.'}</p>`}
       </div>
       <div class="row start post-actions">
+        <button type="button" class="btn wa-btn" data-wa="${esc(id)}">${WHATSAPP}WhatsApp</button>
         ${mine || owner ? '<button class="btn ghost" id="delPost">Delete</button>' : ''}
         ${mine ? '' : '<button class="btn ghost" id="repPost">🚩 Report</button>'}
         ${mine || t.uid === OWNER_UID ? '' : `<button class="btn ghost" data-block="${esc(t.uid)}" data-name="${esc(t.name)}">🚫 Block ${esc(t.name)}</button>`}
@@ -262,7 +283,7 @@ async function renderPost(view, id) {
       ${hidden ? `<p class="muted small">${plural(hidden, 'comment')} hidden from people you blocked.</p>` : ''}</div>
     <form class="add" id="cForm"><input id="cIn" maxlength="500" placeholder="Add a comment…" autocomplete="off" enterkeyhint="send"><button class="btn btn-fire" aria-label="Post comment">➤</button></form>`;
 
-  loadPhotos(view);
+  loadPhotos(view); bindShare(view);
   const again = async () => { try { await load(); } catch {} renderPost(view, id); };
   view.querySelectorAll('[data-rate]').forEach((b) => b.onclick = async () => {
     const n = +b.dataset.rate;

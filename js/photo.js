@@ -39,7 +39,7 @@ async function fetchPhoto(id) {
     .then((keys) => Promise.all(keys.slice(0, Math.max(0, keys.length - KEEP)).map((k) => box.delete(k)))).catch(() => {});
   return img;
 }
-function photo(id) {
+export function photo(id) {
   if (!seen.has(id)) { const p = fetchPhoto(id); seen.set(id, p); p.catch(() => seen.delete(id)); }
   return seen.get(id);
 }

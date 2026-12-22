@@ -78,7 +78,7 @@ export function privacyHTML() {
     <h3>Why</h3>
     <p>To run your account, the daily quiz (one go per person per day), live games, alerts and braai reminders, and to learn your braai habits as described above. That's it: no ads, and we don't sell or share your details.</p>
     <h3>Who can see it</h3>
-    <p>Other players see your name and scores on leaderboards and in games, and your name with the braais, photos, recipes and comments you post (but not which stars you gave, what you reported or who you blocked). The Top Braaier of the week is shown to everyone and announced by push message. Your email is never shown to other players; only you and the app's owner can see it. Other players never see your braai plans, braai log or shopping list. The app's owner can open them only to keep the app running and fix problems, and otherwise works with the anonymous totals.</p>
+    <p>Other players see your name and scores on leaderboards and in games, and your name with the braais, photos, recipes and comments you post (they can also share your posts outside Braaicast, for example on WhatsApp) (but not which stars you gave, what you reported or who you blocked). The Top Braaier of the week is shown to everyone and announced by push message. Your email is never shown to other players; only you and the app's owner can see it. Other players never see your braai plans, braai log or shopping list. The app's owner can open them only to keep the app running and fix problems, and otherwise works with the anonymous totals.</p>
     <h3>Where it's stored</h3>
     <p>With Google Firebase, in Belgium (EU). Your saved places and settings stay on your phone.</p>
     <h3>Your location</h3>

@@ -496,6 +496,15 @@ html.gate-open body > :not(.gate) { visibility: hidden; }
 .feed-card .rate-me button { font-size: 25px; padding: 5px 4px; }
 .talk { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); text-decoration: none; font-weight: 600; padding: 8px 0; white-space: nowrap; }
 .talk svg { font-size: 18px; }
+button.talk { background: none; border: 0; font: 600 13px var(--body); cursor: pointer; }
+.talk.wa svg, .wa-btn svg { color: #1fa855; }
+.wa-btn { display: inline-flex; align-items: center; gap: 7px; }
+.wa-btn svg { font-size: 19px; }
+.acts { display: flex; gap: 22px; }
+@media (max-width: 560px) {
+  .feed-card footer { flex-wrap: wrap; }
+  .feed-card .acts { width: 100%; justify-content: space-around; border-top: 1px solid var(--line); padding-top: 4px; margin-bottom: -8px; }
+}
 .feed-empty { text-align: center; padding: 34px 20px; margin: 0; }
 .feed-empty svg { font-size: 44px; color: var(--flame); stroke-width: 1.4; }
 .feed-empty h3 { margin: 8px 0 4px; }

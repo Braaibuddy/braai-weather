@@ -476,7 +476,7 @@ async function route() {
   if (tab === 'day') view.innerHTML = renderDay(arg || todayStr());
   else if (tab === 'shop') { renderShop(view); pullShopping().then((changed) => { if (changed && (location.hash.split('/')[1] === 'shop')) renderShop(view); }); }
   else if (tab === 'play') renderPlay(view, [arg, arg2]);
-  else if (tab === 'tips') renderTips(view, [arg]);
+  else if (tab === 'tips') renderTips(view, [arg, arg2]);
   else if (tab === 'alerts') { view.innerHTML = await renderAlerts(arg); bindAlerts(); bindInstall(); mountBraaiCalendar($('#braaiCal', view), braaiForecast); }
   else if (tab === 'players') renderPlayers(view);
   else if (tab === 'insights') renderInsights(view);

@@ -1,6 +1,6 @@
 // Top Braaier of the week, run by GitHub Actions every Monday at 09:00 SAST (top.yml).
-// Ranks last week's braai tips by the stars other players gave them (js/top.js), saves the winner
-// in Firebase (topBraaier/{monday} and topBraaier/latest, shown on the Tips page), and announces
+// Ranks last week's braai posts by the stars other players gave them (js/top.js), saves the winner
+// in Firebase (topBraaier/{monday} and topBraaier/latest, shown on the Braais page), and announces
 // it by push to every phone with alerts on. The winner's own phones get their own message.
 // TOP_MODE=preview (manual runs): show this week's standings so far; nothing is saved or sent.
 // Env: FIREBASE_SERVICE_ACCOUNT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, APP_URL.
@@ -47,8 +47,8 @@ if (env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY) {
   const all = (await db.ref('push').get()).val() || {};
   for (const [uid, phones] of Object.entries(all)) {
     const msg = uid === top.uid
-      ? { title: '🏆 Jy is die Top Braaier van die week!', body: `Lekker, ${top.name}! ${top.points} stars for your braai tips last week. Your name is on the Tips page all week. 🔥`, tag: 'braai-top', url }
-      : { title: `🏆 Top Braaier of the week: ${top.name}`, body: `${top.points} stars, best post “${top.title}”. Share your own braai tip this week and take the title, boet 🔥`, tag: 'braai-top', url };
+      ? { title: '🏆 Jy is die Top Braaier van die week!', body: `Lekker, ${top.name}! ${top.points} stars for your braais last week. Your name is on the Braais page all week. 🔥`, tag: 'braai-top', url }
+      : { title: `🏆 Top Braaier of the week: ${top.name}`, body: `${top.points} stars, best post “${top.title}”. Show your own braai this week and take the title, boet 🔥`, tag: 'braai-top', url };
     for (const [id, p] of Object.entries(phones || {})) {
       if ((!p?.sub?.endpoint && !p?.fcm) || (p.daily === false && p.fun === false)) continue;
       try {

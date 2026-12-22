@@ -350,16 +350,35 @@
           ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20"
         },
         "kind": {
-          ".validate": "newData.val() === 'tip' || newData.val() === 'recipe'"
+          ".validate": "newData.val() === 'tip' || newData.val() === 'recipe' || newData.val() === 'braai'"
         },
         "title": {
           ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 80"
         },
         "body": {
-          ".validate": "newData.isString() && newData.val().length >= 10 && newData.val().length <= 3000"
+          ".validate": "newData.isString() && newData.val().length <= 3000 && (newData.val().length >= 10 || newData.parent().child('kind').val() === 'braai')"
         },
         "at": {
           ".validate": "newData.val() === now"
+        },
+        "photo": {
+          ".validate": "newData.val() === true"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "tipPhotos": {
+      "$post": {
+        ".read": "auth != null && auth.token.email != null",
+        ".write": "auth != null && auth.token.email != null && ((!data.exists() && newData.exists() && newData.child('uid').val() === auth.uid && newData.parent().parent().child('tips/' + $post + '/uid').val() === auth.uid) || (!newData.exists() && (!data.exists() || data.child('uid').val() === auth.uid || auth.uid === 'D5DasYTVw0VJUXq0SJI4W2mk9Rk1')))",
+        ".validate": "newData.hasChildren(['uid', 'img'])",
+        "uid": {
+          ".validate": "newData.isString()"
+        },
+        "img": {
+          ".validate": "newData.isString() && newData.val().length <= 200000 && newData.val().beginsWith('data:image/jpeg;base64,')"
         },
         "$other": {
           ".validate": false

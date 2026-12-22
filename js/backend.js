@@ -173,11 +173,11 @@ export async function deleteAccount(password) {
   }
   updates[`users/${uid}`] = null;
   updates[`push/${uid}`] = null;
-  // Their braai tips (with the ratings and comments on them), and their comments and ratings elsewhere.
+  // Their braai posts (with the photos, the ratings and comments on them), and their comments and ratings elsewhere.
   try {
     const [t, r, c] = await Promise.all([m.get(m.query(m.ref(db, 'tips'), m.orderByChild('uid'), m.equalTo(uid))), m.get(m.ref(db, 'tipRatings')), m.get(m.ref(db, 'tipComments'))]);
     const mine = new Set(Object.keys(t.val() || {}));
-    for (const id of mine) { updates[`tips/${id}`] = null; updates[`tipRatings/${id}`] = null; updates[`tipComments/${id}`] = null; }
+    for (const id of mine) { updates[`tips/${id}`] = null; updates[`tipPhotos/${id}`] = null; updates[`tipRatings/${id}`] = null; updates[`tipComments/${id}`] = null; }
     for (const [id, rs] of Object.entries(r.val() || {})) if (!mine.has(id) && rs?.[uid] != null) updates[`tipRatings/${id}/${uid}`] = null;
     for (const [id, cs] of Object.entries(c.val() || {})) {
       if (mine.has(id)) continue;
@@ -257,15 +257,15 @@ export async function removePush(id) {
   await m.remove(m.ref(db, `push/${uid}/${id}`));
 }
 
-/* ---------- braai tips & recipes ---------- */
-// tips/{id}: a post. tipRatings/{id}/{uid}: 1-5 stars. tipComments/{id}/{cid}: comments.
+/* ---------- braai posts & recipes ---------- */
+// tips/{id}: a post (kind braai, recipe, or an old tip). tipPhotos/{id}: its photo, read one at a time. tipRatings/{id}/{uid}: 1-5 stars. tipComments/{id}/{cid}: comments.
 // tipReports/{id or id~cid}/{uid}: reports, only the owner reads them. topBraaier/latest: written weekly by GitHub.
 async function myName() {
   const { db, uid, m } = await connect();
   return String((await m.get(m.ref(db, `users/${uid}/name`))).val() || 'Braaier').slice(0, 20);
 }
 
-// Everything the Tips page shows, in one go (the newest 200 posts).
+// Everything the Braais page shows, except the photos, in one go (the newest 200 posts).
 export async function tipsData() {
   const { db, m } = await connect();
   const [t, r, c, top] = await Promise.all([
@@ -276,17 +276,25 @@ export async function tipsData() {
   return { tips: t.val() || {}, ratings: r.val() || {}, comments: c.val() || {}, top: top.val() };
 }
 
-export async function addTip(kind, title, body) {
+// photo: a small JPEG data URL (see photo.js), or null. The post and its photo are saved together.
+export async function addTip(kind, title, body, photo = null) {
   const { db, uid, m } = await connect();
-  const ref = m.push(m.ref(db, 'tips'));
-  await m.set(ref, { uid, name: await myName(), kind, title, body, at: m.serverTimestamp() });
-  return ref.key;
+  const id = m.push(m.ref(db, 'tips')).key;
+  const u = { [`tips/${id}`]: { uid, name: await myName(), kind, title, body, at: m.serverTimestamp(), ...(photo ? { photo: true } : {}) } };
+  if (photo) u[`tipPhotos/${id}`] = { uid, img: photo };
+  await m.update(m.ref(db), u);
+  return id;
 }
 
-// The author or the owner. Takes its ratings and comments with it (and, for the owner, its reports).
+export async function postPhoto(id) {
+  const { db, m } = await connect();
+  return (await m.get(m.ref(db, `tipPhotos/${id}/img`))).val();
+}
+
+// The author or the owner. Takes its photo, ratings and comments with it (and, for the owner, its reports).
 export async function deleteTip(id, owner = false) {
   const { db, m } = await connect();
-  const u = { [`tips/${id}`]: null, [`tipRatings/${id}`]: null, [`tipComments/${id}`]: null };
+  const u = { [`tips/${id}`]: null, [`tipPhotos/${id}`]: null, [`tipRatings/${id}`]: null, [`tipComments/${id}`]: null };
   if (owner) u[`tipReports/${id}`] = null;
   await m.update(m.ref(db), u);
 }

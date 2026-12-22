@@ -243,7 +243,8 @@ function details(host, ask, view) {
 async function saveLog(host, ask, view, entry) {
   await saving(host, () => be.saveBraai(ask.day, entry), () => {
     localStorage.setItem(logKey(ask.day), '1');
-    return entry.braai ? '🔥 Lekker! Saved to your braai log.' : '👍 Noted. Next time then!';
+    if (entry.braai) { try { sessionStorage.setItem('braai:share', FOOD.flatMap(([q]) => entry.other?.[q] || []).join(', ')); } catch {} }
+    return entry.braai ? '🔥 Lekker! Saved to your braai log. <a href="#/tips/new/braai">Show the crew</a>' : '👍 Noted. Next time then!';
   }, view);
 }
 
@@ -391,7 +392,7 @@ async function saving(host, write, done, view) {
     draft = null;
     host.innerHTML = `<section class="card braai-ask done"><p>${text}</p></section>`;
     // After a short thank-you, show the next question if there is one (e.g. yesterday answered, now today's plans).
-    setTimeout(() => { if (host.isConnected) { host.remove(); if (view.isConnected) mountBraaiAsk(view); } }, 3500);
+    setTimeout(() => { if (host.isConnected) { host.remove(); if (view.isConnected) mountBraaiAsk(view); } }, text.includes('<a ') ? 12000 : 3500);
   } catch {
     host.querySelectorAll('button').forEach((b) => { b.disabled = false; });
     const card = host.querySelector('.braai-ask');

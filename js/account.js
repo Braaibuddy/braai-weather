@@ -55,7 +55,7 @@ const msg = (e) => (e?.code in ERR ? ERR[e.code] : e?.message === 'signed-out' ?
 export function privacyHTML() {
   return `
     <h2>Privacy note</h2>
-    <p class="muted">Short and plain. Updated 13 December 2026.</p>
+    <p class="muted">Short and plain. Updated 22 December 2026.</p>
     <h3>What we keep</h3>
     <ul>
       <li>Your <b>name</b> for leaderboards and live games.</li>
@@ -64,7 +64,7 @@ export function privacyHTML() {
       <li>Your <b>braai plans</b>: the braais you plan in your calendar or with "Are you braaiing today?" (the day, time, food, sides and starters, how many people, what you braai on, and what you added to your shopping list).</li>
       <li>Your <b>braai log</b>: your answers to "Did you braai today?" and "How was your braai?" (when and what you braaied, on what, how many people, the weather, your star rating and whether our forecast was right).</li>
       <li>Your <b>shopping list</b>, so it's the same on all your phones.</li>
-      <li>The <b>braai tips and recipes</b> you post, your comments, the star ratings you give, any post or comment you report, and the people you block.</li>
+      <li>The <b>braais and recipes</b> you post, with any photo you add (it's made smaller on your phone first, which also removes hidden details such as where it was taken), your comments, the star ratings you give, any post or comment you report, and the people you block.</li>
     </ul>
     <h3>How Braaicast learns from your braais</h3>
     <p>Your braai plans, braai log and shopping list are used as data, in two ways:</p>
@@ -78,13 +78,13 @@ export function privacyHTML() {
     <h3>Why</h3>
     <p>To run your account, the daily quiz (one go per person per day), live games, alerts and braai reminders, and to learn your braai habits as described above. That's it: no ads, and we don't sell or share your details.</p>
     <h3>Who can see it</h3>
-    <p>Other players see your name and scores on leaderboards and in games, and your name with your tips, recipes and comments (but not which stars you gave, what you reported or who you blocked). The Top Braaier of the week is shown to everyone and announced by push message. Your email is never shown to other players; only you and the app's owner can see it. Other players never see your braai plans, braai log or shopping list. The app's owner can open them only to keep the app running and fix problems, and otherwise works with the anonymous totals.</p>
+    <p>Other players see your name and scores on leaderboards and in games, and your name with the braais, photos, recipes and comments you post (but not which stars you gave, what you reported or who you blocked). The Top Braaier of the week is shown to everyone and announced by push message. Your email is never shown to other players; only you and the app's owner can see it. Other players never see your braai plans, braai log or shopping list. The app's owner can open them only to keep the app running and fix problems, and otherwise works with the anonymous totals.</p>
     <h3>Where it's stored</h3>
     <p>With Google Firebase, in Belgium (EU). Your saved places and settings stay on your phone.</p>
     <h3>Your location</h3>
     <p>When you search a place or tap "Use my location", the place's coordinates go to <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> to get the forecast. We don't store your location on our servers, except the place you get morning alerts for.</p>
     <h3>Your rights</h3>
-    <p>You can change your name or delete your account any time on the <b>Me</b> tab. You can delete your own tips and comments any time. Deleting your account removes your name, email, account, braai plans and log, shopping list, tips, comments and ratings. Your old quiz scores stay on past leaderboards as "${be.FORMER}". Under POPIA you can also ask what we hold about you, or ask us to correct it.</p>
+    <p>You can change your name or delete your account any time on the <b>Me</b> tab. You can delete your own posts, photos and comments any time. Deleting your account removes your name, email, account, braai plans and log, shopping list, posts, photos, comments and ratings. Your old quiz scores stay on past leaderboards as "${be.FORMER}". Under POPIA you can also ask what we hold about you, or ask us to correct it.</p>
     ${CONTACT_EMAIL ? `<p>Questions: <a href="mailto:${esc(CONTACT_EMAIL)}">${esc(CONTACT_EMAIL)}</a></p>` : ''}`;
 }
 

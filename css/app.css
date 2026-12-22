@@ -471,6 +471,44 @@ html.gate-open body > :not(.gate) { visibility: hidden; }
 .report p { margin: 0 0 8px; }
 .report .row.start { margin: 0; gap: 8px; }
 
+.share { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 14px; }
+.share .btn { display: flex; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+.share svg, .photo-btns svg { font-size: 20px; }
+.feed-card { margin: 0; }
+.feed-card header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.ava { width: 36px; height: 36px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--ember); color: var(--cream); font-weight: 700; }
+.who { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.who b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who small { color: var(--muted); font-size: 12.5px; }
+.feed-main { display: block; color: inherit; text-decoration: none; }
+.feed-main h3 { margin: 12px 0 2px; overflow-wrap: anywhere; }
+.feed-main .snip { color: var(--muted); margin: 2px 0 0; overflow-wrap: anywhere; }
+.ph { display: block; border-radius: 16px; overflow: hidden; background: var(--surface-2); aspect-ratio: 4 / 3; }
+.ph img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .25s; }
+.ph.ready img { opacity: 1; }
+.ph.full { margin-bottom: 14px; }
+.ph.full.ready { aspect-ratio: auto; }
+.ph.full.ready img { height: auto; max-height: 75vh; object-fit: contain; }
+.ph.failed { display: none; }
+.feed-card footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 13px; }
+.feed-card .give { display: flex; align-items: center; gap: 8px; }
+.feed-card .rate-me { margin: 0 0 0 -4px; gap: 0; }
+.feed-card .rate-me button { font-size: 25px; padding: 5px 4px; }
+.talk { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); text-decoration: none; font-weight: 600; padding: 8px 0; white-space: nowrap; }
+.talk svg { font-size: 18px; }
+.feed-empty { text-align: center; padding: 34px 20px; margin: 0; }
+.feed-empty svg { font-size: 44px; color: var(--flame); stroke-width: 1.4; }
+.feed-empty h3 { margin: 8px 0 4px; }
+.feed-empty p { margin: 0; }
+.tips + .card, .feed-empty + .card { margin-top: 14px; }
+.photo-pick { border: 1.5px dashed var(--line); border-radius: 16px; padding: 16px; margin: 0 0 14px; text-align: center; }
+.photo-pick p { margin: 0 0 10px; font-weight: 600; }
+.photo-pick .ph { max-width: 420px; margin: 0 auto 10px; }
+.photo-btns { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.photo-btns label { position: relative; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; overflow: hidden; }
+.photo-btns input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.photo-btns label:focus-within { outline: 2px solid var(--ember); outline-offset: 2px; }
+
 /* Plan B: gas grill / indoor / charcoal suggestion on days under 7 */
 .planb { margin: 12px 0 0; padding: 9px 12px; border-radius: 12px; font-size: 13.5px; line-height: 1.45;
   color: var(--text); background: color-mix(in srgb, var(--text) 6%, transparent); border: 1px solid var(--line); }

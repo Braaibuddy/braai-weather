@@ -1,14 +1,25 @@
-// Braai tips & recipes: players post, rate (1-5 stars) and comment; anyone can report a post or
-// comment, and the owner removes bad ones. Top Braaier of the week comes from the stars (see top.js).
+// Braais: players show what's on their braai (with a photo) and share recipes. Others give stars
+// (1-5) and comment; anyone can report a post or comment, and the owner removes bad ones. Top Braaier of the week comes from the stars (see top.js).
 import * as be from './backend.js';
 import { OWNER_UID } from './config.js';
 import { postStats, standings, weekStart, MIN_RATINGS } from './top.js';
+import { shrinkPhoto, loadPhotos, forgetPhoto } from './photo.js';
+import { OPT_ICON } from './intro.js';
+import { isApp } from './native.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const KIND = { tip: '💡 Tip', recipe: '🍖 Recipe' };
+const TITLE = 'What\'s on your braai?';
+const BACK = '<a class="back" href="#/tips">‹ Braais</a>';
+const KIND = { braai: 'On the braai', recipe: 'Recipe', tip: 'Tip' };
+const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const CAMERA = svg('<path d="M4 7.5h3.2L9 5h6l1.8 2.5H20a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5Z"/><circle cx="12" cy="13" r="3.6"/>');
+const PICTURE = svg('<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4"/>');
+const BOOK = svg('<path d="M12 6.5C10 5 7 4.5 3.5 4.5v13.5c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2V4.5C17 4.5 14 5 12 6.5ZM12 6.5V20"/>');
+const BUBBLE = svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.8A8 8 0 1 1 21 12Z"/>');
 const ui = { kind: 'all', sort: 'new' };   // list filters, kept while the app is open
 let data = null;                           // last tipsData()
-let draft = { kind: 'tip', title: '', body: '' };
+const blank = (kind = 'braai') => ({ kind, title: '', body: '', photo: null });
+let draft = blank();
 
 const isOwner = () => be.me() === OWNER_UID;
 function ago(ts) {
@@ -21,23 +32,28 @@ function ago(ts) {
 }
 const stars = (avg) => `<span class="stars" style="--v:${(avg / 5) * 100}%" aria-hidden="true">★★★★★</span>`;
 const ratingLine = (s) => (s.n ? `${stars(s.avg)} <b>${s.avg.toFixed(1)}</b> <span class="muted">(${s.n})</span>` : '<span class="muted">No ratings yet</span>');
+const photoBox = (id, alt, cls = '') => `<span class="ph ${cls}"><img data-photo="${esc(id)}" alt="${esc(alt)}"></span>`;
+const starButtons = (id, mine) => `<span class="rate-me" role="radiogroup" aria-label="Your stars">${[1, 2, 3, 4, 5].map((n) => `<button role="radio" aria-checked="${mine === n}" aria-label="${n} star${n > 1 ? 's' : ''}" data-post="${esc(id)}" data-rate="${n}" class="${n <= mine ? 'on' : ''}">★</button>`).join('')}</span>`;
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 async function load() { data = await be.tipsData(); return data; }
 
-export async function renderTips(view, [arg]) {
-  if (!be.online()) { view.innerHTML = '<p class="empty">Braai tips need an internet connection.</p>'; return; }
-  try { await be.connect(); } catch { view.innerHTML = '<p class="empty">Sign in to read and share braai tips.</p>'; return; }
-  if (arg === 'new') return renderNew(view);
+export async function renderTips(view, [arg, arg2]) {
+  if (!be.online()) { view.innerHTML = '<p class="empty">The braai feed needs an internet connection.</p>'; return; }
+  try { await be.connect(); } catch { view.innerHTML = '<p class="empty">Sign in to see and share braais.</p>'; return; }
+  if (arg === 'new') {
+    if (KIND[arg2] && arg2 !== draft.kind) draft.kind = arg2;
+    return renderNew(view);
+  }
   if (arg) return renderPost(view, arg);
   return renderList(view);
 }
 
 /* ---------- list ---------- */
 async function renderList(view) {
-  if (!data) view.innerHTML = '<h1 class="page-title">Braai tips</h1><p class="empty">Loading…</p>';
+  if (!data) view.innerHTML = `<h1 class="page-title">${TITLE}</h1><p class="empty">Loading…</p>`;
   else draw();
-  try { await load(); } catch { if (!data) { view.innerHTML = '<p class="empty">Could not load braai tips. Check your connection.</p>'; return; } }
+  try { await load(); } catch { if (!data) { view.innerHTML = '<p class="empty">Could not load the braais. Check your connection.</p>'; return; } }
   if (location.hash.split('/')[1] !== 'tips' || location.hash.split('/')[2]) return;   // moved on meanwhile
   draw();
   if (isOwner()) drawReports(view);
@@ -50,33 +66,54 @@ async function renderList(view) {
     list.sort(ui.sort === 'top' ? (a, b) => (b.s.n ? b.s.avg : 0) - (a.s.n ? a.s.avg : 0) || b.s.n - a.s.n || b.at - a.at : (a, b) => b.at - a.at);
     const week = standings(tips, ratings, weekStart()).slice(0, 5);
     const seg = (key, val, label) => `<button role="radio" aria-checked="${ui[key] === val}" data-${key}="${val}">${label}</button>`;
+    const me = be.me();
+    const card = (t) => {
+      const mine = t.uid === me, my = ratings[t.id]?.[me] || 0, link = `#/tips/${esc(t.id)}`;
+      return `<article class="card feed-card">
+          <header><span class="ava" aria-hidden="true">${esc([...t.name][0]?.toUpperCase() || 'B')}</span>
+            <span class="who"><b>${esc(t.name)}</b><small>${ago(t.at)}</small></span><span class="kind ${esc(t.kind)}">${KIND[t.kind] || ''}</span></header>
+          <a class="feed-main" href="${link}">
+            ${t.photo ? photoBox(t.id, t.title) : ''}
+            <h3>${esc(t.title)}</h3>
+            ${t.body ? `<p class="snip">${esc(t.body.slice(0, 140))}${t.body.length > 140 ? '…' : ''}</p>` : ''}
+          </a>
+          <footer>${mine ? `<span>${t.s.n ? ratingLine(t.s) : '<span class="muted">No stars yet</span>'}</span>` : `<span class="give">${starButtons(t.id, my)}${t.s.n ? `<span class="muted">${t.s.avg.toFixed(1)} (${t.s.n})</span>` : ''}</span>`}
+            <a class="talk" href="${link}">${BUBBLE}${t.c ? plural(t.c, 'comment') : 'Comment'}</a></footer>
+        </article>`;
+    };
+    const EMPTY = {
+      all: ['Nothing on the braai yet', 'Show the crew what you\'re braaiing and get the fire going.'],
+      braai: ['No braais yet', 'Be the first to show what\'s on yours.'],
+      recipe: ['No recipes yet', 'Got a marinade or a potjie people ask about? Share it.'],
+    }[ui.kind];
     view.innerHTML = `
-      <h1 class="page-title">Braai tips</h1>
+      <h1 class="page-title">${TITLE}</h1>
+      <div class="share"><a class="btn btn-fire" href="#/tips/new/braai">${CAMERA}Show your braai</a><a class="btn" href="#/tips/new/recipe">${BOOK}Share a recipe</a></div>
       ${top ? `<a class="card top-braaier" href="#/tips/${esc(top.postId)}">
         <span class="trophy" aria-hidden="true">🏆</span>
         <div><p class="eyebrow">Top Braaier of last week</p><h3>${esc(top.name)}</h3>
         <p class="muted">${plural(top.points, 'star')} · best post “${esc(top.title)}”</p></div></a>` : ''}
-      <section class="card">
-        <div class="row"><h3>This week's race</h3><span class="muted small">Resets Monday</span></div>
-        ${week.length ? `<ol class="board">${week.map((p, i) => `<li class="${p.uid === be.me() ? 'me' : ''}${p.eligible ? '' : ' off'}">
-            <span class="rank">${i + 1}</span><span class="nm">${esc(p.name)}</span><span class="sc">${p.points}★</span></li>`).join('')}</ol>
-          <p class="muted small">Stars from other players on posts shared this week. You need ${MIN_RATINGS}+ ratings to win.</p>`
-          : '<p class="muted">Nobody has posted this week yet. Share a tip and you\'re in the lead.</p>'}
-      </section>
-      <a class="btn btn-fire wide" href="#/tips/new">+ Share a tip or recipe</a>
       <div id="reports"></div>
       <div class="row filters">
-        <div class="seg" role="radiogroup" aria-label="Show">${seg('kind', 'all', 'All')}${seg('kind', 'tip', 'Tips')}${seg('kind', 'recipe', 'Recipes')}</div>
+        <div class="seg" role="radiogroup" aria-label="Show">${seg('kind', 'all', 'All')}${seg('kind', 'braai', 'Braais')}${seg('kind', 'recipe', 'Recipes')}</div>
         <div class="seg" role="radiogroup" aria-label="Sort">${seg('sort', 'new', 'New')}${seg('sort', 'top', 'Top')}</div>
       </div>
-      ${list.length ? `<div class="tips">${list.map((t) => `
-        <a class="card tip-card" href="#/tips/${t.id}">
-          <span class="kind ${t.kind}">${KIND[t.kind] || ''}</span>
-          <h3>${esc(t.title)}</h3>
-          <p class="snip">${esc(t.body.slice(0, 140))}${t.body.length > 140 ? '…' : ''}</p>
-          <div class="meta"><span>${esc(t.name)} · ${ago(t.at)}</span><span>${ratingLine(t.s)}${t.c ? ` · 💬 ${t.c}` : ''}</span></div>
-        </a>`).join('')}</div>`
-        : `<p class="empty">${Object.keys(tips).length ? 'Nothing here yet.' : 'No tips yet. Be the first to share one! 🔥'}</p>`}`;
+      ${list.length ? `<div class="tips">${list.map(card).join('')}</div>`
+        : `<div class="card feed-empty">${ui.kind === 'recipe' ? BOOK : OPT_ICON.charcoal}<h3>${EMPTY[0]}</h3><p class="muted">${EMPTY[1]}</p></div>`}
+      <section class="card">
+        <div class="row"><h3>Top Braaier race</h3><span class="muted small">New race every Monday</span></div>
+        ${week.length ? `<ol class="board">${week.map((p, i) => `<li class="${p.uid === me ? 'me' : ''}${p.eligible ? '' : ' off'}">
+            <span class="rank">${i + 1}</span><span class="nm">${esc(p.name)}</span><span class="sc">${p.points}★</span></li>`).join('')}</ol>
+          <p class="muted small">Stars from other players on posts shared this week. You need ${MIN_RATINGS}+ ratings to win. Posts always stay.</p>`
+          : '<p class="muted">Nobody has posted this week yet. Show your braai and you\'re in the lead.</p>'}
+      </section>`;
+    loadPhotos(view);
+    view.querySelectorAll('[data-rate]').forEach((b) => b.onclick = async () => {
+      const id = b.dataset.post, n = +b.dataset.rate, all = [...b.parentElement.children];
+      all.forEach((x) => { x.disabled = true; x.classList.toggle('on', +x.dataset.rate <= n); });
+      try { await be.rateTip(id, n); (data.ratings[id] ||= {})[me] = n; } catch { alert('Could not save your stars. Check your connection.'); }
+      if (b.isConnected) { draw(); if (isOwner()) drawReports(view); }
+    });
     view.querySelectorAll('[data-kind]').forEach((b) => b.onclick = () => { ui.kind = b.dataset.kind; draw(); if (isOwner()) drawReports(view); });
     view.querySelectorAll('[data-sort]').forEach((b) => b.onclick = () => { ui.sort = b.dataset.sort; draw(); if (isOwner()) drawReports(view); });
   }
@@ -112,34 +149,66 @@ async function drawReports(view) {
 }
 
 /* ---------- new post ---------- */
+// What they already told us about today's braai (the plan, or the log they've just saved).
+function todaysFood() {
+  try {
+    const logged = sessionStorage.getItem('braai:share');
+    if (logged) return logged.slice(0, 80);
+    const p = JSON.parse(localStorage.getItem(`braai:plan:${new Date().toLocaleDateString('en-CA')}`) || 'null');
+    if (!p || p.plan === 'no') return '';
+    return ['meat', 'sides', 'starters'].flatMap((q) => Object.values(p.other?.[q] || {})).join(', ').slice(0, 80);
+  } catch { return ''; }
+}
+
 function renderNew(view) {
+  const recipe = draft.kind === 'recipe';
+  if (!recipe && !draft.title) draft.title = todaysFood();
+  // The Android app can only open the gallery for now (the camera needs a new Play release).
+  const phone = matchMedia('(pointer: coarse)').matches && !isApp();
   view.innerHTML = `
-    <a class="back" href="#/tips">‹ Braai tips</a>
-    <h1 class="page-title">Share with the braai crew</h1>
+    ${BACK}
+    <h1 class="page-title">${recipe ? 'Share a recipe' : 'Show your braai'}</h1>
     <form class="card tip-form" id="tipForm">
       <div class="seg" role="radiogroup" aria-label="Kind">
-        <button type="button" role="radio" data-k="tip" aria-checked="${draft.kind === 'tip'}">💡 Tip or trick</button>
-        <button type="button" role="radio" data-k="recipe" aria-checked="${draft.kind === 'recipe'}">🍖 Recipe</button>
+        <button type="button" role="radio" data-k="braai" aria-checked="${!recipe}">My braai</button>
+        <button type="button" role="radio" data-k="recipe" aria-checked="${recipe}">Recipe</button>
       </div>
-      <label class="field">Title<input id="tTitle" maxlength="80" required placeholder="${draft.kind === 'recipe' ? 'Your best kept secret' : 'Show us what you got!'}" value="${esc(draft.title)}"></label>
-      <label class="field">${draft.kind === 'recipe' ? 'Ingredients and method' : 'Your tip'}
-        <textarea id="tBody" rows="9" maxlength="3000" required placeholder="${draft.kind === 'recipe' ? 'What you need…\n\nHow to make it…' : 'Gooi hom soos ’n plankie steak!'}">${esc(draft.body)}</textarea></label>
-      <p class="muted small"><span id="tCount">${draft.body.length}</span>/3000 · Keep it lekker: no rude stuff and no adverts. Posts that break this get removed. Your name shows on your post.</p>
+      <div class="photo-pick" id="pick">${draft.photo
+        ? '<span class="ph ready"><img id="pImg" alt="Your photo"></span><button type="button" class="link" id="pDel">Remove photo</button>'
+        : `<p>${recipe ? 'Add a photo (optional)' : 'Add a photo of your braai'}</p><div class="photo-btns">
+          ${phone ? `<label class="btn">${CAMERA}Take photo<input type="file" accept="image/*" capture="environment"></label>` : ''}
+          <label class="btn">${PICTURE}Choose photo<input type="file" accept="image/*"></label></div>`}</div>
+      <p class="err" id="pErr" role="alert"></p>
+      <label class="field">${recipe ? 'Name of the recipe' : 'What\'s on the braai?'}<input id="tTitle" maxlength="80" required placeholder="${recipe ? 'e.g. Ouma\'s peri-peri chicken' : 'e.g. boerewors, lamb chops and braaibroodjies'}" value="${esc(draft.title)}"></label>
+      <label class="field">${recipe ? 'Ingredients and method' : 'Say something about it (optional)'}
+        <textarea id="tBody" rows="${recipe ? 9 : 3}" maxlength="3000" ${recipe ? 'required' : ''} placeholder="${recipe ? 'What you need…\n\nHow to make it…' : 'Who\'s coming, what\'s the secret, how\'s the fire?'}">${esc(draft.body)}</textarea></label>
+      <p class="muted small">Everyone on Braaicast can see your post, with your name. Ask before you show other people's faces. No rude stuff and no adverts: those posts get removed.</p>
       <button class="btn btn-fire wide" id="tPost">Post it</button>
     </form>`;
-  const f = view.querySelector('#tipForm'), title = f.querySelector('#tTitle'), body = f.querySelector('#tBody');
-  f.querySelectorAll('[data-k]').forEach((b) => b.onclick = () => { draft = { kind: b.dataset.k, title: title.value, body: body.value }; renderNew(view); });
+  const f = view.querySelector('#tipForm'), title = f.querySelector('#tTitle'), body = f.querySelector('#tBody'), pErr = f.querySelector('#pErr');
+  if (draft.photo) f.querySelector('#pImg').src = draft.photo;
+  f.querySelectorAll('[data-k]').forEach((b) => b.onclick = () => { draft.kind = b.dataset.k; renderNew(view); });
   title.oninput = () => { draft.title = title.value; };
-  body.oninput = () => { draft.body = body.value; f.querySelector('#tCount').textContent = body.value.length; };
+  body.oninput = () => { draft.body = body.value; };
+  f.querySelectorAll('input[type=file]').forEach((inp) => inp.onchange = async () => {
+    const file = inp.files?.[0];
+    if (!file) return;
+    pErr.textContent = '';
+    f.querySelector('#pick p').textContent = 'Getting your photo ready…';
+    try { draft.photo = await shrinkPhoto(file); if (f.isConnected) renderNew(view); }
+    catch { f.querySelector('#pick p').textContent = 'Add a photo'; pErr.textContent = 'That photo could not be used. Try another one (JPG or PNG).'; inp.value = ''; }
+  });
+  f.querySelector('#pDel')?.addEventListener('click', () => { draft.photo = null; renderNew(view); });
   f.onsubmit = async (e) => {
     e.preventDefault();
     const t = title.value.trim().replace(/\s+/g, ' '), b = body.value.trim();
-    if (t.length < 3) return alert('Give it a title of at least 3 letters.');
-    if (b.length < 10) return alert('Write a little more (at least 10 letters).');
+    if (t.length < 3) return alert('Write at least 3 letters about what it is.');
+    if (recipe && b.length < 10) return alert('Write a little more (at least 10 letters).');
     const btn = f.querySelector('#tPost'); btn.disabled = true; btn.textContent = 'Posting…';
     try {
-      const id = await be.addTip(draft.kind, t, b);
-      draft = { kind: 'tip', title: '', body: '' }; data = null;
+      const id = await be.addTip(draft.kind, t, b, draft.photo);
+      draft = blank(); data = null; ui.kind = 'all'; ui.sort = 'new';
+      try { sessionStorage.removeItem('braai:share'); } catch {}
       location.hash = `#/tips/${id}`;
     } catch { btn.disabled = false; btn.textContent = 'Post it'; alert('Could not post it. Check your connection and try again.'); }
   };
@@ -148,17 +217,17 @@ function renderNew(view) {
 /* ---------- one post ---------- */
 async function renderPost(view, id) {
   if (!data?.tips[id]) {
-    view.innerHTML = '<a class="back" href="#/tips">‹ Braai tips</a><p class="empty">Loading…</p>';
-    try { await load(); } catch { view.innerHTML = '<a class="back" href="#/tips">‹ Braai tips</a><p class="empty">Could not load this post. Check your connection.</p>'; return; }
+    view.innerHTML = BACK + '<p class="empty">Loading…</p>';
+    try { await load(); } catch { view.innerHTML = BACK + '<p class="empty">Could not load this post. Check your connection.</p>'; return; }
   }
   if (location.hash.split('/')[2] !== id) return;
   const t = data.tips[id];
-  if (!t) { view.innerHTML = '<a class="back" href="#/tips">‹ Braai tips</a><p class="empty">This post has been removed.</p>'; return; }
+  if (!t) { view.innerHTML = BACK + '<p class="empty">This post has been removed.</p>'; return; }
   const me = be.me(), mine = t.uid === me, owner = isOwner();
   const rs = data.ratings[id] || {}, s = postStats(rs), myStars = rs[me] || 0;
   const bl = be.blocked();
   if (bl[t.uid] && !owner) {
-    view.innerHTML = `<a class="back" href="#/tips">‹ Braai tips</a><section class="card"><p>You blocked <b>${esc(t.name)}</b>, so their posts and comments are hidden.</p>
+    view.innerHTML = `${BACK}<section class="card"><p>You blocked <b>${esc(t.name)}</b>, so their posts and comments are hidden.</p>
       <button class="btn ghost" id="unblock">Unblock ${esc(t.name)}</button></section>`;
     view.querySelector('#unblock').onclick = async (e) => { e.target.disabled = true; try { await be.unblockUser(t.uid); } catch { alert('Could not unblock. Check your connection.'); } renderPost(view, id); };
     return;
@@ -167,16 +236,17 @@ async function renderPost(view, id) {
   const cs = all.filter((c) => !bl[c.uid]), hidden = all.length - cs.length;
   const blockBtn = (uid, name) => (uid && uid !== me && uid !== OWNER_UID ? `<button class="link" data-block="${esc(uid)}" data-name="${esc(name)}">Block</button>` : '');
   view.innerHTML = `
-    <a class="back" href="#/tips">‹ Braai tips</a>
+    ${BACK}
     <article class="card post">
-      <span class="kind ${t.kind}">${KIND[t.kind] || ''}</span>
+      ${t.photo ? photoBox(id, t.title, 'full') : ''}
+      <span class="kind ${esc(t.kind)}">${KIND[t.kind] || ''}</span>
       <h1>${esc(t.title)}</h1>
       <p class="muted small">${esc(t.name)} · ${ago(t.at)}</p>
-      <div class="post-body">${esc(t.body)}</div>
+      ${t.body ? `<div class="post-body">${esc(t.body)}</div>` : ''}
       <div class="rate">
         <div>${ratingLine(s)}</div>
         ${mine ? '<p class="muted small">Other players rate your post. Their stars count for Top Braaier.</p>'
-          : `<div class="rate-me" role="radiogroup" aria-label="Your rating">${[1, 2, 3, 4, 5].map((n) => `<button role="radio" aria-checked="${myStars === n}" aria-label="${n} star${n > 1 ? 's' : ''}" data-rate="${n}" class="${n <= myStars ? 'on' : ''}">★</button>`).join('')}</div>
+          : `<div>${starButtons(id, myStars)}</div>
             <p class="muted small">${myStars ? `You gave it ${myStars}. Tap again to change.` : 'Tap the stars to rate it.'}</p>`}
       </div>
       <div class="row start post-actions">
@@ -192,6 +262,7 @@ async function renderPost(view, id) {
       ${hidden ? `<p class="muted small">${plural(hidden, 'comment')} hidden from people you blocked.</p>` : ''}</div>
     <form class="add" id="cForm"><input id="cIn" maxlength="500" placeholder="Add a comment…" autocomplete="off" enterkeyhint="send"><button class="btn btn-fire" aria-label="Post comment">➤</button></form>`;
 
+  loadPhotos(view);
   const again = async () => { try { await load(); } catch {} renderPost(view, id); };
   view.querySelectorAll('[data-rate]').forEach((b) => b.onclick = async () => {
     const n = +b.dataset.rate;
@@ -200,8 +271,8 @@ async function renderPost(view, id) {
     again();
   });
   view.querySelector('#delPost')?.addEventListener('click', async () => {
-    if (!confirm('Delete this post, with its ratings and comments?')) return;
-    try { await be.deleteTip(id, owner && !mine); data = null; location.hash = '#/tips'; }
+    if (!confirm('Delete this post, with its photo, stars and comments?')) return;
+    try { await be.deleteTip(id, owner && !mine); forgetPhoto(id); data = null; location.hash = '#/tips'; }
     catch { alert('Could not delete it. Check your connection and try again.'); }
   });
   view.querySelector('#repPost')?.addEventListener('click', async (e) => {

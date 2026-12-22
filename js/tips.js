@@ -5,7 +5,7 @@ import { OWNER_UID } from './config.js';
 import { postStats, standings, weekStart, MIN_RATINGS } from './top.js';
 import { shrinkPhoto, loadPhotos, forgetPhoto, photo } from './photo.js';
 import { OPT_ICON } from './intro.js';
-import { isApp } from './native.js';
+import { isApp, canUseCamera, canSharePhoto, sharePhoto } from './native.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TITLE = 'What\'s on your braai?';
@@ -22,12 +22,16 @@ const WHATSAPP = svg('<path d="M3.5 20.5l1.3-4.4a8.5 8.5 0 1 1 3.2 3.1Z"/><path 
 const waButton = (id) => `<button type="button" class="talk wa" data-wa="${esc(id)}">${WHATSAPP}WhatsApp</button>`;
 
 // On a phone's browser the share sheet opens, with the photo and the words (pick WhatsApp there).
-// Elsewhere, and in the Android app, WhatsApp opens with the words and a link.
+// The Android app (from version 1.1) hands the photo and the words straight to WhatsApp.
+// Elsewhere WhatsApp opens with the words and a link.
 async function toWhatsApp(id) {
   const t = data?.tips[id];
   if (!t) return;
   const link = `${location.origin}${location.pathname}#/tips/${id}`;
   const text = `${t.kind === 'recipe' ? '📖 Braai recipe' : '🔥 On the braai'}: ${t.title}\nBy ${t.name} on Braaicast\n${link}`;
+  if (t.photo && canSharePhoto()) {
+    try { await sharePhoto(await photo(id), text); return; } catch {}
+  }
   if (t.photo && navigator.canShare && matchMedia('(pointer: coarse)').matches) {
     try {
       const file = new File([await (await fetch(await photo(id))).blob()], 'braai.jpg', { type: 'image/jpeg' });
@@ -184,7 +188,7 @@ function renderNew(view) {
   const recipe = draft.kind === 'recipe';
   if (!recipe && !draft.title) draft.title = todaysFood();
   // The Android app can only open the gallery for now (the camera needs a new Play release).
-  const phone = matchMedia('(pointer: coarse)').matches && !isApp();
+  const phone = matchMedia('(pointer: coarse)').matches && (!isApp() || canUseCamera());
   view.innerHTML = `
     ${BACK}
     <h1 class="page-title">${recipe ? 'Share a recipe' : 'Show your braai'}</h1>

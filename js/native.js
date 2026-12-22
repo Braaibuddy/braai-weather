@@ -60,6 +60,23 @@ export function listenForAlertTaps() {
   });
 }
 
+/* ---------- from app version 1.1 ---------- */
+// Older installs load this same page without these, so the callers check first.
+export const canUseCamera = () => !!plugin('Braai');
+export const canSharePhoto = () => !!plugin('Braai');
+export const sharePhoto = (dataUrl, text) => plugin('Braai').sharePhoto({ image: dataUrl.split(',')[1], text });
+// A Braaicast link tapped somewhere else (WhatsApp, say) opens its page here.
+export function listenForLinks(onOpen) {
+  plugin('Braai')?.addListener('link', ({ url }) => {
+    try {
+      const u = new URL(url);
+      // Links in the sign-up and password emails carry their code in the address (see handleEmailLink).
+      if (u.searchParams.has('oobCode') || u.searchParams.has('done')) location.replace(location.pathname + u.search);
+      else if (u.hash.startsWith('#/')) { onOpen(); location.hash = u.hash; }
+    } catch {}
+  });
+}
+
 // The phone's status bar: light text on the dark theme, dark text on the light one.
 export function matchStatusBar(dark) {
   const sb = plugin('StatusBar');

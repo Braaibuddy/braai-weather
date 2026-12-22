@@ -10,7 +10,7 @@ import { startIntro, optionsHTML } from './intro.js';
 import { online } from './backend.js';
 import { installCardHTML, bindInstall, onInstallChange } from './install.js';
 import { pushSupported, subscribePush, syncPush, removeThisPhone, permission, askPermission } from './push.js';
-import { isApp, listenForAlertTaps, matchStatusBar } from './native.js';
+import { isApp, listenForAlertTaps, listenForLinks, matchStatusBar } from './native.js';
 import { mountBraaiAsk, mountBraaiCalendar } from './braailog.js';
 import { showGate, handleEmailLink, checkAccount, signedInHint, accountCardHTML, bindAccount, privacyHTML, renderPlayers } from './account.js';
 
@@ -506,6 +506,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { lo
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 listenForAlertTaps();
+listenForLinks(() => { opening?.close(); intro = null; }); // straight to the page, past the opening screen
 startShopSync();
 applyTheme();
 // Everyone signs up first. A phone that's signed in opens straight away (works offline too)
@@ -514,6 +515,7 @@ const emailLink = online() && handleEmailLink();
 const mustSignUp = !emailLink && online() && !signedInHint();
 // Opening screen with today's rating: only when the app opens (or is refreshed) on the Week page.
 let intro = !emailLink && !mustSignUp && /^(#\/?(week\b.*)?)?$/.test(location.hash) ? startIntro() : null;
+const opening = intro; // intro is let go once the rating shows; a tapped link still needs to close it
 if (mustSignUp) showGate({ onDone: () => route() });
 else if (online() && !emailLink) {
   checkAccount().then((r) => {

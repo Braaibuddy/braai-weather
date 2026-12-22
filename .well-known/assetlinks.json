@@ -1,0 +1,14 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "za.co.braaicast.app",
+      "sha256_cert_fingerprints": [
+        "56:14:04:B6:56:8C:B0:B7:DC:1D:C4:48:5B:CC:5D:49:1C:00:53:DE:57:55:D2:BA:3B:84:AA:98:F0:71:F0:5B",
+        "9E:6D:98:AD:CD:A5:57:1B:E5:DF:AB:7B:17:D0:25:E9:E5:35:20:41:80:48:00:24:8C:23:82:4E:91:8C:EA:6B",
+        "37:86:60:DC:AD:C1:9C:00:41:05:72:04:ED:D7:AB:F6:76:4D:CB:0E:17:40:A7:A5:10:AE:D9:8C:49:75:87:29"
+      ]
+    }
+  }
+]

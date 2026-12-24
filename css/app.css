@@ -1,27 +1,32 @@
-/* Braaicast — print palette: warm black, cream and fire red (from the logo) */
+/* Braaicast colours: warm stone and fire red (light), warm charcoal and fire red (dark).
+   In the dark the logo's black parts turn cream so it stays visible. */
 :root {
-  --bg: #140c09; --bg2: #1e1410; --surface: rgba(243, 233, 216, .05); --surface-2: rgba(243, 233, 216, .09);
-  --line: rgba(243, 233, 216, .12); --text: #f3e9d8; --muted: #b0a08f; --cream: #f3e9d8; --ink: #1c1412;
-  --ember: #ef3e23; --flame: #f25a3d; --gold: #f3e9d8; --coal: #2a1d18; --sky: #3a9bff; --warn: #ff5a4e;
-  --glow-a: rgba(239, 62, 35, .16); --glow-b: transparent;
-  --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+  --pop: #e0402b; --main: #f4ede1; --onmain: #1c1412; --warn: #ff7a62; --ok: #5ea866; --okbg: #28382a; --badbg: #47261f;
+  --bg: #161110; --card: #251e1a; --cream2: #372d27; --paper: #372d27; --inkc: #f4ede1; --sub: #b9ad9d; --line: #40352e; --line-strong: #6a5a4e; --surface-2: #463a32;
+  --edge: transparent; --bar: #2b231e; --bar-line: #40352e; --bar-shadow: 0 8px 26px rgba(0, 0, 0, .5);
+  --fade: linear-gradient(#1b1513, #130f0d); --logo: #f4ede1; --logo-line: #161110; --badge: #1c1412; --badge-ink: #f4ede1; --star-off: #5a4c42;
+  color-scheme: dark;
+  /* names used across the older rules */
+  --bg2: var(--card); --surface: var(--card); --text: var(--inkc); --muted: var(--sub); --cream: #fbf8f0; --ink: var(--inkc);
+  --ember: var(--main); --flame: var(--main); --gold: var(--inkc); --sky: var(--inkc); --shadow: none; --r: 18px;
   --display: 'Saira Condensed', 'Arial Narrow', system-ui, sans-serif;
-  --body: 'Outfit', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --r: 22px; color-scheme: dark;
+  --body: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
-    --bg: #f3e9d8; --bg2: #ece0cc; --surface: rgba(28, 20, 18, .05); --surface-2: rgba(28, 20, 18, .09);
-    --line: rgba(28, 20, 18, .14); --text: #1c1412; --muted: #6f6258; --coal: #e6d8c2; --gold: #1c1412; --cream: #f3e9d8;
-    --glow-a: rgba(239, 62, 35, .10); --glow-b: transparent; --shadow: 0 8px 24px rgba(60, 30, 15, .10);
+    --pop: #b3261a; --main: #211a17; --onmain: #fbf8f0; --warn: #b3261a; --ok: #3f7a45; --okbg: #dfe6d0; --badbg: #f1d9d0;
+    --bg: #efece3; --card: #e4dfd2; --cream2: #f6f2e8; --paper: #f6f2e8; --inkc: #211f1c; --sub: #625b50; --line: #cdc8b8; --line-strong: #a9a290; --surface-2: #d2cdbd;
+    --edge: rgba(255, 255, 255, .45); --bar: #faf7ee; --bar-line: #fff; --bar-shadow: 0 8px 26px rgba(60, 55, 35, .16);
+    --fade: linear-gradient(#f7f4ee, #efeae0); --logo: #1c1412; --logo-line: #f3e9d8; --badge: #f6f2e8; --badge-ink: #211f1c; --star-off: #c5beae;
     color-scheme: light;
   }
 }
 :root[data-theme="light"] {
-  --bg: #f3e9d8; --bg2: #ece0cc; --surface: rgba(28, 20, 18, .05); --surface-2: rgba(28, 20, 18, .09);
-  --line: rgba(28, 20, 18, .14); --text: #1c1412; --muted: #6f6258; --coal: #e6d8c2; --gold: #1c1412; --cream: #f3e9d8;
-  --glow-a: rgba(239, 62, 35, .10); --glow-b: transparent; --shadow: 0 8px 24px rgba(60, 30, 15, .10);
-  color-scheme: light;
+    --pop: #b3261a; --main: #211a17; --onmain: #fbf8f0; --warn: #b3261a; --ok: #3f7a45; --okbg: #dfe6d0; --badbg: #f1d9d0;
+    --bg: #efece3; --card: #e4dfd2; --cream2: #f6f2e8; --paper: #f6f2e8; --inkc: #211f1c; --sub: #625b50; --line: #cdc8b8; --line-strong: #a9a290; --surface-2: #d2cdbd;
+    --edge: rgba(255, 255, 255, .45); --bar: #faf7ee; --bar-line: #fff; --bar-shadow: 0 8px 26px rgba(60, 55, 35, .16);
+    --fade: linear-gradient(#f7f4ee, #efeae0); --logo: #1c1412; --logo-line: #f3e9d8; --badge: #f6f2e8; --badge-ink: #211f1c; --star-off: #c5beae;
+    color-scheme: light;
 }
 
 * { box-sizing: border-box; }
@@ -38,18 +43,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 600; margin: 0; letter-sp
 small { font-size: .7em; opacity: .75; font-weight: 500; }
 code { font-size: .85em; background: var(--surface-2); padding: 1px 5px; border-radius: 6px; }
 
-/* atmosphere */
-.sky-glow { position: fixed; inset: -20vh -20vw auto; height: 70vh; z-index: -2; pointer-events: none;
-  background: radial-gradient(60% 55% at 70% 0%, var(--glow-a), transparent 70%), radial-gradient(50% 50% at 15% 10%, var(--glow-b), transparent 70%); }
-.embers { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-.embers i { position: absolute; bottom: -10px; width: 4px; height: 4px; border-radius: 50%; background: var(--flame);
-  box-shadow: 0 0 8px 2px var(--ember); opacity: 0; animation: rise 11s linear infinite; }
-.embers i:nth-child(1) { left: 8%; animation-delay: 0s; } .embers i:nth-child(2) { left: 22%; animation-delay: 3s; animation-duration: 13s; }
-.embers i:nth-child(3) { left: 37%; animation-delay: 6s; } .embers i:nth-child(4) { left: 51%; animation-delay: 1.5s; animation-duration: 14s; }
-.embers i:nth-child(5) { left: 64%; animation-delay: 8s; } .embers i:nth-child(6) { left: 76%; animation-delay: 4.5s; animation-duration: 12s; }
-.embers i:nth-child(7) { left: 88%; animation-delay: 9.5s; } .embers i:nth-child(8) { left: 95%; animation-delay: 2s; animation-duration: 15s; }
-@keyframes rise { 0% { transform: translate(0, 0) scale(1); opacity: 0; } 10% { opacity: .8; } 60% { transform: translate(20px, -60vh) scale(.6); opacity: .4; } 100% { transform: translate(-10px, -100vh) scale(.2); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .embers { display: none; } * { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 /* header */
 .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px 4px; max-width: 720px; margin: 0 auto; }

@@ -51,7 +51,7 @@ export function renderShop(view) {
   const groups = new Map();
   for (const i of todo) { const k = i.for || ''; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(i); }
   const order = [...groups.keys()].sort((a, b) => (a === '') - (b === ''));
-  const title = (k) => k ? `🔥 ${esc(k.replace(/ braai$/, ''))} braai` : (groups.size > 1 ? '🛒 Other items' : '');
+  const title = (k) => k ? `${esc(k.replace(/ braai$/, ''))} braai` : (groups.size > 1 ? 'Other items' : '');
   view.innerHTML = `
     <h1 class="page-title">Shopping list</h1>
     <form class="add" id="addForm"><input id="addIn" placeholder="Add an item…" autocomplete="off" enterkeyhint="done"><button class="btn btn-fire" aria-label="Add">+</button></form>

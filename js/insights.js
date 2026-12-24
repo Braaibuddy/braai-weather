@@ -6,11 +6,11 @@ import { OPT_ICON } from './intro.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LABEL = {
-  times: { morning: '🌅 Morning', lunch: '☀️ Lunch', afternoon: '🌤️ Afternoon', evening: '🌇 Evening', night: '🌙 Night' },
+  times: { morning: 'Morning', lunch: 'Lunch', afternoon: 'Afternoon', evening: 'Evening', night: 'Night' },
   group: { '1-2': '1–2 people', '3-5': '3–5 people', '6-10': '6–10 people', '10+': '10+ people' },
   fire: Object.fromEntries([['wood', 'Wood'], ['charcoal', 'Charcoal'], ['briquettes', 'Briquettes'], ['gas', 'Gas']].map(([k, t]) => [k, { html: `${OPT_ICON[k]}${t}` }])),
-  weather: { perfect: '😎 Perfect', windy: '🌬️ Windy', rainy: '🌧️ Rainy', hot: '🥵 Too hot', cold: '🥶 Too cold' },
-  forecast: { spot: '🎯 Spot on', close: '👌 Close', off: '🙈 Way off' },
+  weather: { perfect: 'Perfect', windy: 'Windy', rainy: 'Rainy', hot: 'Too hot', cold: 'Too cold' },
+  forecast: { spot: 'Spot on', close: 'Close', off: 'Way off' },
 };
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -42,17 +42,17 @@ function html({ latest: d, history }) {
     <p class="muted">Totals across everyone, with no names or emails. Only you can see this page. Updated ${esc(when(d.at))}.</p>
     <section class="card ins-kpis">${k(p.all, 'people')}${k(p.planners, 'plan braais')}${k(p.braaiers, 'log braais')}${k(p.lists, 'use the shopping list')}${k(d.braais, 'braais logged')}${k(d.plans, 'braais planned')}${k(d.stars != null ? `${d.stars}★` : null, 'average rating')}</section>
     ${hist.length > 1 ? `<section class="card"><h3>Last ${hist.length} days</h3>${bars(Object.fromEntries(hist.map(([day, h]) => [day.slice(5), (h.braais || 0) + (h.plans || 0)])), {}, null, true)}<p class="muted ins-note">Braais logged and planned, all time, as of each day.</p></section>` : ''}
-    <section class="card"><h3>🔥 On the fire</h3>${tops(d.food?.meat, p.all)}</section>
-    <section class="card"><h3>🥗 Sides</h3>${tops(d.food?.sides, p.all)}</section>
-    <section class="card"><h3>🧀 Starters</h3>${tops(d.food?.starters, p.all)}</section>
-    <section class="card"><h3>🛒 Most bought</h3>${tops(d.buys, p.all)}</section>
-    <section class="card"><h3>📅 Braai days</h3>${bars(d.days, {}, DAYS)}</section>
-    <section class="card"><h3>🕐 Time of day</h3>${bars(d.times, LABEL.times)}</section>
-    <section class="card"><h3>👥 Group size</h3>${bars(d.group, LABEL.group)}</section>
-    <section class="card"><h3>🔥 Fire</h3>${bars(d.fire, LABEL.fire)}</section>
-    <section class="card"><h3>📍 Areas</h3>${bars(d.areas)}<p class="muted ins-note">Where people get their forecast. Places with fewer than ${d.min || 3} people are under "Other".</p></section>
-    <section class="card"><h3>🌤️ Weather on the day</h3>${bars(d.weather, LABEL.weather)}</section>
-    <section class="card"><h3>🎯 Was our forecast right?</h3>${bars(d.forecast, LABEL.forecast)}</section>
+    <section class="card"><h3>On the fire</h3>${tops(d.food?.meat, p.all)}</section>
+    <section class="card"><h3>Sides</h3>${tops(d.food?.sides, p.all)}</section>
+    <section class="card"><h3>Starters</h3>${tops(d.food?.starters, p.all)}</section>
+    <section class="card"><h3>Most bought</h3>${tops(d.buys, p.all)}</section>
+    <section class="card"><h3>Braai days</h3>${bars(d.days, {}, DAYS)}</section>
+    <section class="card"><h3>Time of day</h3>${bars(d.times, LABEL.times)}</section>
+    <section class="card"><h3>Group size</h3>${bars(d.group, LABEL.group)}</section>
+    <section class="card"><h3>Fire</h3>${bars(d.fire, LABEL.fire)}</section>
+    <section class="card"><h3>Areas</h3>${bars(d.areas)}<p class="muted ins-note">Where people get their forecast. Places with fewer than ${d.min || 3} people are under "Other".</p></section>
+    <section class="card"><h3>Weather on the day</h3>${bars(d.weather, LABEL.weather)}</section>
+    <section class="card"><h3>Was our forecast right?</h3>${bars(d.forecast, LABEL.forecast)}</section>
     <a class="btn ghost wide" href="#/alerts">Back</a>`;
 }
 

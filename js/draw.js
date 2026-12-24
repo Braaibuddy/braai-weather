@@ -72,7 +72,7 @@ export function drawRoom(view, code, { esc, shuffle, track, timer, later }) {
     window.open(`https://wa.me/?text=${encodeURIComponent(`${text}: ${shareUrl()}`)}`, '_blank');
   };
   const scoreboard = (last = {}) => `<ol class="board">${ranked().map((p, i) => `<li class="${p.uid === me() ? 'me' : ''}${p.online === false ? ' off' : ''}">
-      <span class="rank">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="nm">${esc(p.name)}${p.uid === meta().host ? ' <small>host</small>' : ''}</span>
+      <span class="rank m${i + 1}">${i + 1}</span><span class="nm">${esc(p.name)}${p.uid === meta().host ? ' <small>host</small>' : ''}</span>
       ${last[p.uid] ? `<span class="plus">+${last[p.uid]}</span>` : ''}<span class="sc">${p.score || 0}</span></li>`).join('')}</ol>`;
 
   /* ---------- canvas ---------- */
@@ -116,7 +116,7 @@ export function drawRoom(view, code, { esc, shuffle, track, timer, later }) {
       if (!g || mine !== ggen || !f) return;
       const li = document.createElement('li');
       li.className = g.ok ? 'ok' : '';
-      li.innerHTML = g.ok ? `✅ <b>${esc(g.n)}</b> got it!` : `<b>${esc(g.n)}</b> ${esc(g.g)}`;
+      li.innerHTML = g.ok ? `<b>${esc(g.n)}</b> got it!` : `<b>${esc(g.n)}</b> ${esc(g.g)}`;
       f.prepend(li);
       while (f.children.length > 30) f.lastChild.remove();
     }).then((u) => { if (mine !== ggen) { u(); return; } stopGuesses = u; track(u); }).catch(() => {});
@@ -198,7 +198,7 @@ export function drawRoom(view, code, { esc, shuffle, track, timer, later }) {
   const lobby = () => {
     const m = meta(), online = players().filter((p) => p.online !== false);
     view.innerHTML = `<section class="lobby">
-        <p class="eyebrow">✏️ Braai Pictionary · room code</p><div class="code">${code}</div>
+        <p class="eyebrow">Braai Pictionary · room code</p><div class="code">${code}</div>
         <button class="btn btn-fire" id="share">Invite friends</button>
         <p class="muted center">Friends open Braaicast → Play → enter <b>${code}</b>, or tap your invite link.</p>
         <p class="muted center small">Everyone draws ${EACH} braai words, taking turns, 60 seconds each. The rest type what they think it is (as many tries as you like): quicker right guesses score more, and the drawer scores for every right guess.</p>
@@ -219,7 +219,7 @@ export function drawRoom(view, code, { esc, shuffle, track, timer, later }) {
   const turnLayout = () => {
     const m = meta();
     view.innerHTML = `<section class="quiz pict">
-        <div class="qhead"><span>Drawing ${(m.t || 0) + 1}/${totalTurns()}</span><span class="cat">✏️ ${esc(iDraw() ? 'Your turn to draw' : `${nameOf(drawer())} is drawing`)}</span><span id="pScore"></span></div>
+        <div class="qhead"><span>Drawing ${(m.t || 0) + 1}/${totalTurns()}</span><span class="cat">${esc(iDraw() ? 'Your turn to draw' : `${nameOf(drawer())} is drawing`)}</span><span id="pScore"></span></div>
         <div class="timer" id="pTimer"></div>
         <div class="p-word" id="pWord"></div>
         <div class="p-canvas"><canvas id="pCanvas" aria-label="Drawing"></canvas></div>
@@ -253,7 +253,7 @@ export function drawRoom(view, code, { esc, shuffle, track, timer, later }) {
     view.querySelector('#pTimer').classList.toggle('stop', reveal);
     const word = WORDS[wordIdx()];
     view.querySelector('#pWord').innerHTML = reveal ? `It was <b>${esc(word)}</b>`
-      : iDraw() ? `Draw: <b>${esc(word)}</b>` : mine ? `✅ <b>${esc(word)}</b>` : `<span class="p-blanks">${blanks(word)}</span>`;
+      : iDraw() ? `Draw: <b>${esc(word)}</b>` : mine ? `<b>${esc(word)}</b>` : `<span class="p-blanks">${blanks(word)}</span>`;
     if (reveal) { const t = view.querySelector('#pTools'); if (t) t.innerHTML = ''; if (canvas) canvas.onpointerdown = null; }
     const el = view.querySelector('#pOpts');
     // The typing box is built once per turn so it keeps what you've typed (and the keyboard) while the game updates.
@@ -266,11 +266,11 @@ export function drawRoom(view, code, { esc, shuffle, track, timer, later }) {
         const g = input.value.trim(); if (!g) return;
         if (isRight(g, word)) {
           form.querySelectorAll('input,button').forEach((x) => { x.disabled = true; });
-          tryEl.innerHTML = '<span class="good">✅ Got it!</span>';
+          tryEl.innerHTML = '<span class="good">Got it!</span>';
           be.answer(code, ansKey(), 1).catch(() => {});
           be.addGuess(code, turnKey(), myName(), '', true).catch(() => {});
         } else {
-          tryEl.innerHTML = `<span class="bad">❌ Not “${esc(g)}”, try again</span>`;
+          tryEl.innerHTML = `<span class="bad">Not “${esc(g)}”, try again</span>`;
           be.addGuess(code, turnKey(), myName(), g).catch(() => {});
           input.value = ''; input.focus();
         }
@@ -281,7 +281,7 @@ export function drawRoom(view, code, { esc, shuffle, track, timer, later }) {
     if (reveal) {
       const got = m.last?.[me()];
       foot = (iDraw() ? (got ? `<span class="good">+${got} · ${got / DRAWER_PER} got your drawing!</span>` : '<span class="bad">Nobody got it this time</span>')
-        : got ? `<span class="good">+${got} · ${m.fastest === me() ? `⚡ Fastest! +${FASTEST} bonus` : 'Lekker!'}</span>` : `<span class="bad">Time's up</span>`) + scoreboard(m.last || {});
+        : got ? `<span class="good">+${got} · ${m.fastest === me() ? `Fastest! +${FASTEST} bonus` : 'Lekker!'}</span>` : `<span class="bad">Time's up</span>`) + scoreboard(m.last || {});
     } else foot = `<span class="muted">${inCount}/${g.length} got it</span>`;
     view.querySelector('#pFoot').innerHTML = foot;
   };
@@ -289,8 +289,8 @@ export function drawRoom(view, code, { esc, shuffle, track, timer, later }) {
   const end = () => {
     const r = ranked();
     view.innerHTML = `<section class="podium">
-        <p class="eyebrow">✏️ Braai Pictionary · final scores</p>
-        <div class="winner">🏆 ${esc(r[0]?.name || '')}</div>
+        <p class="eyebrow">Braai Pictionary · final scores</p>
+        <div class="winner">${esc(r[0]?.name || '')}</div>
         <p class="muted">${r[0]?.score || 0} pts · ${r[0]?.uid === me() ? 'that\'s you, braai Picasso!' : 'braai Picasso of the day'}</p>
       </section>
       ${scoreboard()}

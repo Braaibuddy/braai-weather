@@ -6,7 +6,7 @@ import { drawRoom } from './draw.js';
 const QTIME = 15000;           // ms per question
 const DAILY_N = 10;
 const REVEAL_MS = 4000;        // how long the answer shows in a live room
-const CATS = { braai: '🔥 Braai', food: '🍽️ Food', slang: '💬 Slang', sport: '🏉 Sport', weather: '🌬️ Weather', sa: '🇿🇦 Mzansi' };
+const CATS = { braai: 'Braai', food: 'Food', slang: 'Slang', sport: 'Sport', weather: 'Weather', sa: 'Mzansi' };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = (n) => String(n).padStart(2, '0');
@@ -120,7 +120,7 @@ function home(view) {
         <p class="hero-verdict">${mine ? `${mine.correct}/10 right. New questions tomorrow.` : 'Same questions for everyone today. Faster answers score more.'}</p>
         ${mine ? '' : '<a class="btn btn-dark" href="#/play/daily">Play today\'s quiz</a>'}
       </div>
-      <div class="quiz-badge" aria-hidden="true">🔥</div>
+      <div class="quiz-badge" aria-hidden="true"><b>${mine ? mine.correct : 10}</b></div>
     </section>
     ${on ? `<div class="board-head"><h2 class="section-title">Leaderboard</h2>
       <div class="seg" role="radiogroup" id="bTab"><button role="radio" aria-checked="true" data-b="day">Today</button><button role="radio" aria-checked="false" data-b="week">This week</button></div></div>
@@ -132,7 +132,7 @@ function home(view) {
       <p class="muted">Playing as <b>${esc(getName() || 'you')}</b> · <a href="#/alerts">change name</a></p>
       <div class="row start">
         <span class="muted">Game</span>
-        <div class="seg" role="radiogroup" id="gType"><button role="radio" aria-checked="true" data-g="quiz">🔥 Quiz</button><button role="radio" aria-checked="false" data-g="draw">✏️ Pictionary</button></div>
+        <div class="seg" role="radiogroup" id="gType"><button role="radio" aria-checked="true" data-g="quiz">Quiz</button><button role="radio" aria-checked="false" data-g="draw">Pictionary</button></div>
       </div>
       <div class="row start" id="qRow">
         <span class="muted">Questions</span>
@@ -153,7 +153,7 @@ function home(view) {
     const el = view.querySelector('#board'); if (!el) return;
     const rows = tab === 'day' ? dayRows : weekRows, meId = be.me();
     if (!rows) { el.innerHTML = '<li class="muted pad">Loading…</li>'; return; }
-    el.innerHTML = rows.length ? rows.slice(0, 25).map((r, i) => `<li class="${r.uid === meId ? 'me' : ''}"><span class="rank">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="nm">${esc(r.name)}${tab === 'week' ? ` <small class="muted">· ${r.days} day${r.days === 1 ? '' : 's'}</small>` : ''}</span><span class="sc">${r.score}</span></li>`).join('')
+    el.innerHTML = rows.length ? rows.slice(0, 25).map((r, i) => `<li class="${r.uid === meId ? 'me' : ''}"><span class="rank m${i + 1}">${i + 1}</span><span class="nm">${esc(r.name)}${tab === 'week' ? ` <small class="muted">· ${r.days} day${r.days === 1 ? '' : 's'}</small>` : ''}</span><span class="sc">${r.score}</span></li>`).join('')
       : `<li class="muted pad">${tab === 'day' ? 'No scores yet today. Be the first!' : 'No scores yet this week. Be the first!'}</li>`;
     view.querySelector('#bNote').hidden = tab !== 'week';
   };
@@ -162,7 +162,7 @@ function home(view) {
       const [now, last] = await Promise.all([be.weekBoard(weekDays()), be.weekBoard(weekDays(1))]);
       weekRows = now;
       const champ = last[0], note = view.querySelector('#bNote');
-      if (note) note.innerHTML = `Every day's quiz score adds up. Resets on Monday.${champ ? ` 🏆 Last week's champ: <b>${esc(champ.name)}</b> (${champ.score} pts)` : ''}`;
+      if (note) note.innerHTML = `Every day's quiz score adds up. Resets on Monday.${champ ? ` Last week's champ: <b>${esc(champ.name)}</b> (${champ.score} pts)` : ''}`;
     } catch { weekRows = []; }
     showBoard();
   };
@@ -256,7 +256,7 @@ function dailyQuiz(view) {
     view.innerHTML = `<section class="hero tone-${score >= 700 ? 'blaze' : score >= 450 ? 'flame' : 'amber'} static quiz-hero">
         <div class="hero-text"><p class="eyebrow">Today's score</p><h1>${score} pts</h1>
         <p class="hero-verdict">${correct}/10 right · ${correct >= 9 ? 'Braai legend!' : correct >= 7 ? 'Proper braai master' : correct >= 5 ? 'Not bad, boet' : 'Back to the tongs'}</p></div>
-        <div class="quiz-badge">${correct >= 7 ? '🏆' : '🔥'}</div></section>
+        <div class="quiz-badge"><b>${correct}</b></div></section>
       <p class="muted center" id="sub">${be.online() ? 'Saving to the leaderboard…' : ''}</p>
       <a class="btn btn-fire wide" href="#/play">See the leaderboard</a>`;
     if (!be.online()) return;
@@ -316,7 +316,7 @@ function roomView(view, code) {
   };
 
   const scoreboard = (last = {}) => `<ol class="board">${ranked().map((p, i) => `<li class="${p.uid === myUid() ? 'me' : ''}${p.online === false ? ' off' : ''}">
-      <span class="rank">${['🥇', '🥈', '🥉'][i] || i + 1}</span><span class="nm">${esc(p.name)}${p.uid === meta().host ? ' <small>host</small>' : ''}</span>
+      <span class="rank m${i + 1}">${i + 1}</span><span class="nm">${esc(p.name)}${p.uid === meta().host ? ' <small>host</small>' : ''}</span>
       ${last[p.uid] ? `<span class="plus">+${last[p.uid]}</span>` : ''}<span class="sc">${p.score || 0}</span></li>`).join('')}</ol>`;
 
   // Host: score the current question when time is up, or earlier once every player still in the game has answered.
@@ -358,7 +358,7 @@ function roomView(view, code) {
           <p class="eyebrow">Room code</p><div class="code">${code}</div>
           <button class="btn btn-fire" id="share">Invite friends</button>
           <p class="muted center">Friends open Braaicast → Play → enter <b>${code}</b>, or tap your invite link.</p>
-          <p class="muted center small">Everyone answers every question. Right answers score more the quicker you are, and the fastest right answer gets a ⚡ +${FASTEST} bonus.</p>
+          <p class="muted center small">Everyone answers every question. Right answers score more the quicker you are, and the fastest right answer gets a +${FASTEST} bonus.</p>
         </section>
         <h2 class="section-title">At the fire (${players().filter((p) => p.online !== false).length})</h2>
         ${scoreboard()}
@@ -380,7 +380,7 @@ function roomView(view, code) {
       const inCount = Object.keys(answers()).length, total = inGame().length;
       const myScore = players().find((p) => p.uid === me)?.score || 0;
       const footer = reveal
-        ? (m.last?.[me] ? `<span class="good">+${m.last[me]} · ${m.fastest === me ? '⚡ Fastest! +' + FASTEST + ' bonus' : 'Lekker!'}</span>` : `<span class="bad">${mineA ? 'Not quite' : 'Time\'s up'}</span>`) + scoreboard(m.last || {})
+        ? (m.last?.[me] ? `<span class="good">+${m.last[me]} · ${m.fastest === me ? 'Fastest! +' + FASTEST + ' bonus' : 'Lekker!'}</span>` : `<span class="bad">${mineA ? 'Not quite' : 'Time\'s up'}</span>`) + scoreboard(m.last || {})
         : `<span class="muted">${inCount}/${total} answered</span>`;
       view.innerHTML = questionHTML({ num: m.q + 1, total: m.n, qd: qd(), picked: mineA ? mineA.i : null, reveal, deadline: (m.qAt || be.serverNow()) + QTIME, now: be.serverNow(), score: myScore, footer });
       view.querySelectorAll('[data-ans]').forEach((b) => b.onclick = () => {
@@ -393,7 +393,7 @@ function roomView(view, code) {
       const r = ranked();
       view.innerHTML = `<section class="podium">
           <p class="eyebrow">Final scores</p>
-          <div class="winner">🏆 ${esc(r[0]?.name || '')}</div>
+          <div class="winner">${esc(r[0]?.name || '')}</div>
           <p class="muted">${r[0]?.score || 0} pts · ${r[0]?.uid === me ? 'that\'s you, braai legend!' : 'braai legend of the day'}</p>
         </section>
         ${scoreboard()}

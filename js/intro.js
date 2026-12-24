@@ -38,24 +38,31 @@ export const COPY = {
 
 // Gas / wood / charcoal / indoors / outdoors, each marked Go, Maybe or No for the day.
 const WORD = { yes: 'Go', maybe: 'Maybe', no: 'No' };
-// Line icons in the same style as the rest of the app (stroke, currentColor).
-const svg = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`;
+// Line icons, each with one touch of red (.hot).
+export const art = (d) => `<svg class="art" viewBox="0 0 80 80" aria-hidden="true">${d}</svg>`;
 export const OPT_ICON = {
-  gas: svg('<path d="M9 7.5h6a3 3 0 0 1 3 3V19a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-8.5a3 3 0 0 1 3-3Z"/><path d="M10 7.5V4.5h4v3M6 12.5h12M6 17h12"/>'),
-  wood: svg('<ellipse cx="17" cy="11" rx="3" ry="4"/><circle cx="17" cy="11" r="1.2"/><path d="M17 7H6a3 4 0 0 0 0 8h11M5 19h14"/>'),
-  charcoal: svg('<path d="M4.5 11.5a7.5 6 0 0 1 15 0Z"/><path d="M11 4.5h2M4.5 13.5h15a7.5 4.5 0 0 1-15 0Z"/><path d="M8 17l-2 4M16 17l2 4"/>'),
-  briquettes: svg('<rect x="3.5" y="12.5" width="8" height="7" rx="3"/><rect x="12.5" y="12.5" width="8" height="7" rx="3"/><rect x="8" y="5" width="8" height="7" rx="3"/>'),
-  indoors: svg('<path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>'),
-  outdoors: svg('<path d="M12 15.5a5 5 0 0 0 4.8-6.4A4.8 4.8 0 0 0 12 3.5a4.8 4.8 0 0 0-4.8 5.6A5 5 0 0 0 12 15.5Z"/><path d="M12 21v-9M9.5 12.5 12 14.5M5 21h14"/>'),
+  gas: art('<path class="hot" d="M32 20v-8h16v8"/><path d="M24 32c0-8 6-12 16-12s16 4 16 12v30c0 4-2 6-6 6H30c-4 0-6-2-6-6ZM24 38h32M24 54h32"/>'),
+  wood: art('<path d="M20 28h42c6 0 8 6 8 13s-2 13-8 13H20"/><ellipse cx="20" cy="41" rx="9" ry="13"/><ellipse class="hot" cx="20" cy="41" rx="3" ry="5"/><path d="M40 36h16M44 46h14"/>'),
+  charcoal: art('<path d="M36 18h8M14 38c0-12 11-20 26-20s26 8 26 20ZM14 38c2 13 12 20 26 20s24-7 26-20M27 55l-7 15M53 55l7 15"/><path class="hot" d="M24 45h32"/>'),
+  briquettes: art('<rect x="10" y="42" width="27" height="22" rx="9"/><rect x="43" y="42" width="27" height="22" rx="9"/><rect class="hot" x="26" y="16" width="27" height="22" rx="9"/>'),
+  indoors: art('<path d="M10 38L40 14l30 24M18 32v36h44V32"/><path class="hot" d="M34 68V48h12v20"/>'),
+  outdoors: art('<path d="M40 10c12 0 20 9 20 20s-8 20-20 20-20-9-20-20 8-20 20-20ZM26 70h28"/><path class="hot" d="M40 70V32M40 46l8-7"/>'),
+};
+export const WX_ICON = {
+  sun: art('<circle cx="40" cy="40" r="15"/><path d="M40 10v8M40 62v8M10 40h8M62 40h8M18.8 18.8l5.7 5.7M55.5 55.5l5.7 5.7M18.8 61.2l5.7-5.7"/><path class="hot" d="M55.5 24.5l5.7-5.7"/>'),
+  partly: art('<path class="hot" d="M44 24a13 13 0 0 1 20 17M52 8v6M70 15l-4 4M76 32h-6"/><path d="M24 64h29a12 12 0 0 0 1-24 18 18 0 0 0-34-2 13 13 0 0 0 4 26Z"/>'),
+  cloud: art('<path d="M24 58h29a12 12 0 0 0 1-24 18 18 0 0 0-34-2 13 13 0 0 0 4 26Z"/>'),
+  wind: art('<path d="M10 32h36a10 10 0 1 0-10-10"/><path class="hot" d="M10 43h50a10 10 0 1 1-10 10"/><path d="M10 54h24a8 8 0 1 1-8 8"/>'),
+  rain: art('<path d="M24 50h29a12 12 0 0 0 1-24 18 18 0 0 0-34-2 13 13 0 0 0 4 26Z"/><path d="M28 60l-4 10M52 60l-4 10"/><path class="hot" d="M40 60l-4 10"/>'),
 };
 export const BEST_NAME = { wood: 'Wood braai', charcoal: 'Charcoal, lid on', gas: 'Gas grill', indoors: 'Indoor braai' };
 export function optionsHTML(day, title = 'How to braai today') {
   const best = bestOption(day), opts = braaiOptions(day);
   const b = opts.find((o) => o.key === best);
   const chips = opts.map((o) => `
-    <li class="opt ${o.state}${o.key === best ? ' best' : ''}"><span class="oi" aria-hidden="true">${OPT_ICON[o.key] || o.icon}</span><span class="ol">${o.label}</span><span class="os">${WORD[o.state]}</span></li>`).join('');
+    <li class="opt ${o.state}${o.key === best ? ' best' : ''}"><span class="oi" aria-hidden="true">${OPT_ICON[o.key]}</span><span class="ol">${o.label}</span><span class="os">${WORD[o.state]}</span></li>`).join('');
   return `<div class="braai-opts">
-    <div class="bo-best"><span class="bb-icon" aria-hidden="true">${OPT_ICON[b.key] || b.icon}</span><span class="bb-text"><small>Best way ${title.endsWith('today') ? 'today' : 'to braai'}</small><b>${BEST_NAME[best]}</b></span></div>
+    <div class="bo-best"><span class="bb-icon" aria-hidden="true">${OPT_ICON[b.key]}</span><span class="bb-text"><small>Best way ${title.endsWith('today') ? 'today' : 'to braai'}</small><b>${BEST_NAME[best]}</b></span></div>
     <p class="bo-title">${title}</p><ul>${chips}</ul></div>`;
 }
 
@@ -82,21 +89,27 @@ const easeBack = (t) => { const c = 1.4; return 1 + (c + 1) * Math.pow(t - 1, 3)
 
 const FLAME = 'M160 296C150 262 164 236 176 220C176 240 184 252 194 256C186 222 196 184 222 160C220 190 228 208 240 214C236 172 252 128 280 96C276 136 284 170 300 186C302 160 312 142 326 132C322 164 336 196 340 220C344 206 352 198 360 194C358 230 364 262 352 296Z';
 
-function meterSvg() {
+const needleAt = (angle) => `rotate(${(-angle).toFixed(2)} ${CX} ${CY})`;
+const flameAt = (scale) => `translate(${CX} ${CY}) scale(${scale.toFixed(3)}) translate(${-CX} ${-CY})`;
+const tickOn = (angle, tick) => angle <= tick + 0.5;
+
+// The logo as a gauge. With a score it stands still at that score (Week and Day cards, sign-up);
+// without one the opening screen moves it.
+export function meterSvg(score = null) {
+  const at = score == null ? 160 : angleFor(score);
   const tick = (a) => {
     const r = (d) => [CX + d * Math.cos(a * Math.PI / 180), CY - d * Math.sin(a * Math.PI / 180)].map((v) => v.toFixed(1));
     const [x1, y1] = r(186), [x2, y2] = r(212);
-    return `<line class="tk${a <= 60 ? ' hot' : ''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+    return `<line class="tk${a <= 60 ? ' hot' : ''}${score != null && tickOn(at, a) ? ' on' : ''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
   };
   return `<svg class="meter" viewBox="30 60 452 420" aria-hidden="true">
-    <defs><filter id="introGrain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .93  0 0 0 0 .26  0 0 0 0 .16  0 0 0 2.4 -1.45" result="d"/><feComposite in="d" in2="SourceGraphic" operator="in" result="s"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="s"/></feMerge></filter></defs>
     <g class="ticks">${TICKS.map(tick).join('')}</g>
-    <g class="flame-g"><g class="flicker"><g transform="translate(38.4 64.4) scale(.85)">
-      <path d="${FLAME}" fill="#ef3e23"/>
-      <g fill="none" stroke="#f3e9d8" stroke-width="6" stroke-linecap="round"><path d="M212 290C204 262 212 236 226 212"/><path d="M250 292C242 250 252 212 270 180"/><path d="M290 292C282 254 290 222 306 198"/><path d="M326 290C324 264 330 244 340 228"/></g>
+    <g class="flame-g" transform="${flameAt(flameScale(score ?? 0))}"><g class="flicker"><g transform="translate(38.4 64.4) scale(.85)">
+      <path d="${FLAME}" fill="var(--pop)"/>
+      <g fill="none" stroke="var(--logo-line)" stroke-width="6" stroke-linecap="round"><path d="M212 290C204 262 212 236 226 212"/><path d="M250 292C242 250 252 212 270 180"/><path d="M290 292C282 254 290 222 306 198"/><path d="M326 290C324 264 330 244 340 228"/></g>
     </g></g></g>
-    <g class="needle"><line x1="${CX + 150}" y1="${CY}" x2="${CX + 214}" y2="${CY}" stroke="#ef3e23" stroke-width="20" stroke-linecap="round"/></g>
-    <g filter="url(#introGrain)" transform="translate(0 20)"><g fill="#1c1412"><rect x="104" y="302" width="304" height="11" rx="5"/><path d="M150 294H362V338L338 372H174L150 338Z"/><path d="M198 368h18l-26 86h-16ZM296 368h18l24 86h-16Z"/><rect x="186" y="414" width="140" height="10" rx="3"/></g><path d="M162 316H350" stroke="#ef3e23" stroke-width="3" opacity=".7"/></g>
+    <g class="needle" transform="${needleAt(at)}"><line x1="${CX + 150}" y1="${CY}" x2="${CX + 214}" y2="${CY}" stroke="var(--pop)" stroke-width="20" stroke-linecap="round"/></g>
+    <g transform="translate(0 20)"><g fill="var(--logo)"><rect x="104" y="302" width="304" height="11" rx="5"/><path d="M150 294H362V338L338 372H174L150 338Z"/><path d="M198 368h18l-26 86h-16ZM296 368h18l24 86h-16Z"/><rect x="186" y="414" width="140" height="10" rx="3"/></g><path d="M162 316H350" stroke="var(--pop)" stroke-width="3" opacity=".7"/></g>
     <g class="sparks"><circle cx="226" cy="170" r="5"/><circle cx="292" cy="150" r="4"/><circle cx="258" cy="140" r="3.5"/><circle cx="318" cy="180" r="4"/></g>
   </svg>`;
 }
@@ -129,9 +142,9 @@ export function startIntro() {
   let angle = 160, scale = flameScale(0), raf = 0, closed = false, autoClose = 0;
 
   const draw = () => {
-    needle.setAttribute('transform', `rotate(${(-angle).toFixed(2)} ${CX} ${CY})`);
-    flameG.setAttribute('transform', `translate(${CX} ${CY}) scale(${scale.toFixed(3)}) translate(${-CX} ${-CY})`);
-    ticks.forEach((t, i) => t.classList.toggle('on', angle <= TICKS[i] + 0.5));
+    needle.setAttribute('transform', needleAt(angle));
+    flameG.setAttribute('transform', flameAt(scale));
+    ticks.forEach((t, i) => t.classList.toggle('on', tickOn(angle, TICKS[i])));
   };
 
   // While the forecast loads, the needle idles low, like someone tapping the gauge.

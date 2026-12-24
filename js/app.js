@@ -6,7 +6,7 @@ import { startShopSync, pullShopping } from './shopsync.js';
 import { renderInsights } from './insights.js';
 import { renderPlay, cleanupPlay } from './play.js';
 import { renderTips } from './tips.js';
-import { startIntro, optionsHTML } from './intro.js';
+import { startIntro, optionsHTML, meterSvg, WX_ICON } from './intro.js';
 import { online } from './backend.js';
 import { installCardHTML, bindInstall, onInstallChange } from './install.js';
 import { pushSupported, subscribePush, syncPush, removeThisPhone, permission, askPermission } from './push.js';
@@ -56,14 +56,14 @@ function scoreTone(s) {
   if (s >= 4) return 'smoulder';
   return 'ash';
 }
-const ring = (s, size = '') => `<div class="ring ${size} tone-${scoreTone(s)}" style="--p:${(s ?? 0) * 10}"><span>${s == null ? '–' : s.toFixed(1)}</span></div>`;
+const disc = (s) => `<span class="disc" style="--p:${s * 10}"><b>${s.toFixed(1)}</b></span>`;
+// The day's name and score, and the logo gauge standing at that score (top card on Week and Day).
+const heroTitle = (d) => `<h1>${dayName(d.date, true)}<span class="sc"><b>${d.score.toFixed(1)}</b>/10</span></h1>`;
+const gauge = (d) => `<div class="big">${meterSvg(d.score)}</div>`;
+// The one picture that says most about the day: rain, then strong gusts, then the sky.
+const dayIcon = (d) => WX_ICON[d.rain > 40 ? 'rain' : d.maxGust > 30 ? 'wind' : d.cloud < 25 ? 'sun' : d.cloud < 70 ? 'partly' : 'cloud'];
 
 const I = {
-  wind: '<svg viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/></svg>',
-  cloud: '<svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 11a3.5 3.5 0 0 0 1 7Z"/></svg>',
-  drop: '<svg viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/></svg>',
-  temp: '<svg viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0Z"/></svg>',
-  sunset: '<svg viewBox="0 0 24 24"><path d="M17 18a5 5 0 0 0-10 0M12 9V3M4.2 10.2l1.4 1.4M18.4 11.6l1.4-1.4M2 18h2M20 18h2M8 6l4-3 4 3M2 22h20"/></svg>',
   clock: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
 };
 
@@ -121,8 +121,8 @@ function setStatus(msg) {
 }
 
 /* ---------- views ---------- */
-function stat(icon, label, value, warn = false) {
-  return `<div class="stat${warn ? ' warn' : ''}${label === 'Sky' ? ' sky' : ''}">${icon}<span class="k">${label}</span><span class="v">${value}</span></div>`;
+function stat(label, value, warn = false) {
+  return `<div class="stat${warn ? ' warn' : ''}${label === 'Sky' ? ' sky' : ''}"><span class="k">${label}</span><span class="v">${value}</span></div>`;
 }
 
 function renderWeek() {
@@ -135,29 +135,19 @@ function renderWeek() {
     <a class="hero tone-${scoreTone(best.score)}" href="#/day/${best.date}">
       <div class="hero-text">
         <p class="eyebrow">Best in 7 days · ${shortDate(best.date)}</p>
-        <h1>${dayName(best.date, true)}</h1>
+        ${heroTitle(best)}
         <p class="hero-window">${I.clock} ${fmtWindow(best.window)}</p>
         <p class="hero-verdict">${best.verdict}${runner ? ` · runner-up <b>${dayName(runner.date, true)}</b>` : ''}</p>
       </div>
-      ${ring(best.score, 'xl')}
+      ${gauge(best)}
       ${optionsHTML(best, 'How to braai')}
     </a>` : '';
-  const cards = days.map((d) => `
-    <a class="day-card${d.top ? ' top' : ''}" href="#/day/${d.date}" style="--i:${days.indexOf(d)}">
-      ${d.top ? `<span class="tag">${d.top === 1 ? '🔥 Top pick' : 'Also good'}</span>` : ''}
-      <div class="dc-head">
-        <div><h3>${dayName(d.date)}</h3><p class="muted">${shortDate(d.date)} · ${d.verdict}</p></div>
-        ${ring(d.score)}
-      </div>
-      <div class="dc-window">${I.clock}<span>Best ${fmtWindow(d.window)}</span></div>
-      <div class="stats">
-        ${stat(I.wind, 'Gusts', `${d.maxGust}<small> km/h</small>`, d.maxGust > 30)}
-        ${stat(I.cloud, 'Sky', d.sky)}
-        ${stat(I.drop, 'Rain', `${d.rain}<small>%</small>`, d.rain > 40)}
-        ${stat(I.temp, 'Temp', `${d.temp}<small>°</small>`)}
-        ${stat(I.sunset, 'Sunset', hhmm(d.sunset))}
-      </div>
-      ${planBHTML(d)}
+  const cards = days.map((d, i) => `
+    <a class="day-card" href="#/day/${d.date}" style="--i:${i}">
+      <div class="tl">${dayIcon(d)}${disc(d.score)}</div>
+      <h3>${dayName(d.date)}</h3>
+      <p>${fmtWindow(d.window)}</p>
+      <p class="${d.maxGust > 30 ? 'hot' : ''}">Gusts ${d.maxGust} km/h</p>
     </a>`).join('');
   return `${installCardHTML('week')}${hero}<section class="week" aria-label="7 day braai forecast">${cards}</section>
     <p class="foot muted">Scores use the best 3 hours between 11:00 and an hour after sunset. Wind 40% · Sky 30% · Rain & temp 30%.</p>`;
@@ -228,7 +218,7 @@ function renderDay(date) {
       <span class="wg${h.gust > 30 ? ' warn' : ''}">${Math.round(h.gust)}</span>
       <span class="rn${h.rain > 40 ? ' warn' : ''}">${Math.round(h.rain)}%</span>
       <span class="tp">${Math.round(h.temp)}°</span>
-      <span class="hs tone-${scoreTone(s)}" style="--h:${clamp(s * 10, 4, 100)}%"><b>${s.toFixed(0)}</b></span>
+      <span class="hs${s < 4 ? ' low' : ''}" style="--h:${clamp(s * 10, 4, 100)}%"><b>${s.toFixed(0)}</b></span>
     </div>`;
   }).join('');
   return `
@@ -239,20 +229,20 @@ function renderDay(date) {
     <section class="hero tone-${scoreTone(day.score)} static">
       <div class="hero-text">
         <p class="eyebrow">${shortDate(day.date)}</p>
-        <h1>${dayName(day.date, true)}</h1>
+        ${heroTitle(day)}
         <p class="hero-window">${I.clock} Best ${fmtWindow(day.window)}</p>
         <p class="hero-verdict">${day.verdict}</p>
       </div>
-      ${ring(day.score, 'xl')}
+      ${gauge(day)}
       ${optionsHTML(day, 'How to braai')}
     </section>
     <div class="stats big">
-      ${stat(I.wind, 'Wind / gusts', `${day.avgWind}<small>/</small>${day.maxGust}<small> km/h</small>`, day.maxGust > 30)}
-      ${stat(I.cloud, 'Sky', day.sky)}
-      ${stat(I.drop, 'Rain', `${day.rain}%`, day.rain > 40)}
-      ${stat(I.temp, 'Temp', `${day.temp}°`)}
-      ${stat(I.sunset, 'Sunset', hhmm(day.sunset))}
-      ${stat('<svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="4"/><path d="M3 20h18"/></svg>', 'Golden hour', `${fmtH(ghStart)}–${hhmm(day.sunset)}`)}
+      ${stat('Wind / gusts', `${day.avgWind}<small>/</small>${day.maxGust}<small> km/h</small>`, day.maxGust > 30)}
+      ${stat('Sky', day.sky)}
+      ${stat('Rain', `${day.rain}%`, day.rain > 40)}
+      ${stat('Temp', `${day.temp}°`)}
+      ${stat('Sunset', hhmm(day.sunset))}
+      ${stat('Golden hour', `${fmtH(ghStart)}–${hhmm(day.sunset)}`)}
     </div>
     ${planBHTML(day, true)}
     <h2 class="section-title">Hour by hour</h2>
@@ -300,8 +290,8 @@ async function renderAlerts(arg) {
         ${perm === 'granted' && !app ? '<button class="btn" id="testN">Test</button>' : ''}
       </div>
       ${perm === 'granted' && pushOK && online() ? `<label class="toggle"><input type="checkbox" id="pushDaily" data-push ${s.pushDaily !== false ? 'checked' : ''}><span>Morning braai alert at 08:00, even when Braaicast is closed (for ${esc(state.loc?.name || 'your place')})</span></label>
-      <label class="toggle"><input type="checkbox" id="pushBraai" data-push ${s.pushBraai !== false ? 'checked' : ''}><span>Braai reminders 📅 at 18:00 the day before a braai you've planned, and at 07:00 on the day with your shopping list</span></label>
-      <label class="toggle"><input type="checkbox" id="pushFun" data-push ${s.pushFun !== false ? 'checked' : ''}><span>Fun braai messages: 3 a day at random times between 10:00 and 18:00 🔥</span></label>` : ''}
+      <label class="toggle"><input type="checkbox" id="pushBraai" data-push ${s.pushBraai !== false ? 'checked' : ''}><span>Braai reminders at 18:00 the day before a braai you've planned, and at 07:00 on the day with your shopping list</span></label>
+      <label class="toggle"><input type="checkbox" id="pushFun" data-push ${s.pushFun !== false ? 'checked' : ''}><span>Fun braai messages: 3 a day at random times between 10:00 and 18:00</span></label>` : ''}
       ${app ? '' : `<label class="toggle"><input type="checkbox" id="localDaily" ${s.localDaily ? 'checked' : ''}><span>Show today's score when I open the app (once a day)</span></label>`}
       <label class="range">Great-day reminder threshold <b id="thrV">${s.threshold.toFixed(1)}</b>
         <input type="range" id="thr" min="6" max="9.5" step="0.5" value="${s.threshold}"></label>

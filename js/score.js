@@ -129,11 +129,11 @@ export function braaiOptions(day) {
   const rain = day.rain >= 40, cold = day.temp < 15;
   const pick = (...rules) => rules.find((r) => r[0])?.[1] ?? 'yes';
   return [
-    { key: 'gas', icon: '🔥', label: 'Gas', state: pick([gale, 'no'], [windy || rain, 'maybe']) },
-    { key: 'wood', icon: '🪵', label: 'Wood', state: pick([windy || rain, 'no'], [breezy || hot || cold || day.score < 5.5, 'maybe']) },
-    { key: 'charcoal', icon: '⚫', label: 'Charcoal', state: pick([gale || rain, 'maybe']) },
-    { key: 'indoors', icon: '🏠', label: 'Indoors', state: pick([hot, 'no'], [windy || rain || cold, 'yes'], [true, 'maybe']) },
-    { key: 'outdoors', icon: '🌳', label: 'Outdoors', state: pick([rain || gale, 'no'], [breezy || hot || cold, 'maybe']) },
+    { key: 'gas', label: 'Gas', state: pick([gale, 'no'], [windy || rain, 'maybe']) },
+    { key: 'wood', label: 'Wood', state: pick([windy || rain, 'no'], [breezy || hot || cold || day.score < 5.5, 'maybe']) },
+    { key: 'charcoal', label: 'Charcoal', state: pick([gale || rain, 'maybe']) },
+    { key: 'indoors', label: 'Indoors', state: pick([hot, 'no'], [windy || rain || cold, 'yes'], [true, 'maybe']) },
+    { key: 'outdoors', label: 'Outdoors', state: pick([rain || gale, 'no'], [breezy || hot || cold, 'maybe']) },
   ];
 }
 

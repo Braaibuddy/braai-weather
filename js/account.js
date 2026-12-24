@@ -1,4 +1,5 @@
 // Accounts: the sign-up screen everyone sees first, the account card in Settings, and the privacy note.
+import { meterSvg } from './intro.js';
 import * as be from './backend.js';
 import { removeThisPhone } from './push.js';
 import { CONTACT_EMAIL, OWNER_UID, ANDROID_TEST_GROUP, ANDROID_TEST_JOIN } from './config.js';
@@ -22,7 +23,7 @@ const wantsAppTest = () => ANDROID_TEST_GROUP && ANDROID_TEST_JOIN && !isApp() &
 const appTestHTML = () => {
   const phone = isAndroid();
   return `<div class="gate-app">
-    <p class="gate-app-h">📱 ${phone ? 'Got an Android phone? Try the Braaicast app' : 'Got an Android phone? Test the Braaicast app'}</p>
+    <p class="gate-app-h">${phone ? 'Got an Android phone? Try the Braaicast app' : 'Got an Android phone? Test the Braaicast app'}</p>
     <p class="gate-app-p">${phone ? "It's in testing on Google Play. Use the Google account on this phone:" : "It's in testing on Google Play. Use the same Google account as on your Android phone, and Play can install it straight to your phone:"}</p>
     <a class="btn wide gate-app-btn" href="${ANDROID_TEST_GROUP}" target="_blank" rel="noopener"><span class="n">1</span>Join the tester group</a>
     <a class="btn wide gate-app-btn" href="${ANDROID_TEST_JOIN}" target="_blank" rel="noopener"><span class="n">2</span>Become a tester &amp; install</a>
@@ -101,7 +102,7 @@ export function showGate({ onDone, step = 'choose' } = {}) {
   el.id = 'gate'; el.className = 'gate';
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'gateTitle');
   el.innerHTML = `<div class="gate-in">
-      ${$('.brand .flame')?.outerHTML || ''}
+      ${meterSvg(8.5)}
       <h1 id="gateTitle">Braai<b>cast</b></h1>
       <p class="gate-tag">The best days to braai, and who's the real braai master.</p>
       <div id="gateBody"></div>
@@ -213,7 +214,7 @@ export function handleEmailLink() {
   const el = document.createElement('div');
   el.id = 'gate'; el.className = 'gate';
   el.innerHTML = `<div class="gate-in">
-      ${$('.brand .flame')?.outerHTML || ''}
+      ${meterSvg(8.5)}
       <h1>Braai<b>cast</b></h1>
       <div id="gateBody" class="link-page"><p class="gate-busy">Checking your link…</p></div>
     </div>`;
@@ -282,7 +283,7 @@ export async function bindAccount(onSignedOut) {
     <label class="field"><span>Name on leaderboards</span><input id="acName" maxlength="20" value="${esc(name)}" autocomplete="nickname"></label>
     <div class="row start"><button class="btn" id="acSave">Save name</button><button class="btn ghost" id="acOut">Sign out</button></div>
     <p class="err" id="acMsg" role="status"></p>
-    ${be.me() === OWNER_UID ? '<div class="row"><a class="btn wide" href="#/players">See all players</a><a class="btn wide" href="#/insights">📊 Braai insights</a></div>' : ''}
+    ${be.me() === OWNER_UID ? '<div class="row"><a class="btn wide" href="#/players">See all players</a><a class="btn wide" href="#/insights">Braai insights</a></div>' : ''}
     <div id="acBlocked"></div>
     <button class="link danger" id="acDel">Delete my account</button>
     <div class="del-box" id="acDelBox" hidden>

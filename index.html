@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Braaicast</title>
   <meta name="description" content="The best days and times this week to braai, with a focus on wind.">
-  <meta name="theme-color" content="#140c09" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#f3e9d8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1b1513" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f7f4ee" media="(prefers-color-scheme: light)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,15 +16,15 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&family=Saira+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Saira+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/app.css">
-  <script>/* paint the opening screen's cream straight away (only when signed in and opening on the Week page); a fallback clears it */
+  <link rel="stylesheet" href="css/look.css">
+  <script>/* the theme picked under Me, before anything is drawn */
+    try { var th = JSON.parse(localStorage.getItem('braai:settings') || '{}').theme; if (th === 'dark' || th === 'light') document.documentElement.dataset.theme = th; } catch (e) {}</script>
+  <script>/* paint the opening screen's background straight away (only when signed in and opening on the Week page); a fallback clears it */
     if (/^(#\/?(week\b.*)?)?$/.test(location.hash) && localStorage.getItem('braai:signedIn') === '1') { document.documentElement.classList.add('intro-pending'); setTimeout(function () { document.documentElement.classList.remove('intro-pending'); }, 4000); }</script>
 </head>
 <body>
-  <div class="sky-glow" aria-hidden="true"></div>
-  <div class="embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-
   <header class="top">
     <a class="brand" href="#/week" aria-label="Braaicast home">
       <svg class="flame" viewBox="40 80 432 400" aria-hidden="true"><g transform="translate(0 20)" stroke-width="14" stroke-linecap="round"><path d="M81.2 232.4L56.7 223.5M113.5 176.4L93.6 159.7M163 134.9L150 112.4M223.6 112.8L219.1 87.2M288.4 112.8L292.9 87.2" stroke="currentColor" opacity=".7"/><path d="M349 134.9L362 112.4M430.8 232.4L455.3 223.5" stroke="#ef3e23"/><path d="M384 186L428 148" stroke="#ef3e23" stroke-width="24"/></g><path transform="translate(38.4 64.4) scale(.85)" d="M160 296C150 262 164 236 176 220C176 240 184 252 194 256C186 222 196 184 222 160C220 190 228 208 240 214C236 172 252 128 280 96C276 136 284 170 300 186C302 160 312 142 326 132C322 164 336 196 340 220C344 206 352 198 360 194C358 230 364 262 352 296Z" fill="#ef3e23"/><g transform="translate(0 20)" fill="currentColor"><rect x="104" y="300" width="304" height="16" rx="8"/><path d="M150 294H362V338L338 372H174L150 338Z"/><path d="M194 368h24l-28 86h-22ZM294 368h24l26 86h-22Z"/></g></svg>

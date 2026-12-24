@@ -16,21 +16,20 @@ const LOG_FROM = 16;     // from 16:00, ask how today's braai went
 const YESTERDAY_UNTIL = 12; // until 12:00, ask about yesterday if it wasn't answered
 
 // The questions. Keys are what gets stored, so keep them short and don't rename them.
-export const MEAT = [['wors', '🌭 Boerewors'], ['chops', '🍖 Chops'], ['steak', '🥩 Steak'], ['chicken', '🍗 Chicken'], ['ribs', '🍖 Ribs'], ['sosaties', '🍢 Sosaties'], ['fish', '🐟 Fish'], ['other', '✍️ Type ingredients']];
-const OLD_MEAT = [['veg', '🌽 Veg'], ['broodjies', '🥪 Braaibroodjies']]; // were in the meat list before sides had their own
-export const SIDES = [['pap', '🍚 Pap'], ['chakalaka', '🌶️ Chakalaka'], ['broodjies', '🥪 Braaibroodjies'], ['potsalad', '🥔 Potato salad'], ['salad', '🥗 Green salad'], ['garlic', '🧄 Garlic bread'], ['mielies', '🌽 Mielies'], ['squash', '🎃 Butternut'], ['veg', '🥕 Roast veg'], ['other', '✍️ Type ingredients']];
-export const STARTERS = [['biltong', '🥓 Biltong & droëwors'], ['chips', '🍟 Chips & dip'], ['cheese', '🧀 Cheese board'], ['mushrooms', '🍄 Mushrooms'], ['prawns', '🦐 Prawns'], ['other', '✍️ Type ingredients']];
+export const MEAT = [['wors', 'Boerewors'], ['chops', 'Chops'], ['steak', 'Steak'], ['chicken', 'Chicken'], ['ribs', 'Ribs'], ['sosaties', 'Sosaties'], ['fish', 'Fish'], ['other', 'Type ingredients']];
+const OLD_MEAT = [['veg', 'Veg'], ['broodjies', 'Braaibroodjies']]; // were in the meat list before sides had their own
+export const SIDES = [['pap', 'Pap'], ['chakalaka', 'Chakalaka'], ['broodjies', 'Braaibroodjies'], ['potsalad', 'Potato salad'], ['salad', 'Green salad'], ['garlic', 'Garlic bread'], ['mielies', 'Mielies'], ['squash', 'Butternut'], ['veg', 'Roast veg'], ['other', 'Type ingredients']];
+export const STARTERS = [['biltong', 'Biltong & droëwors'], ['chips', 'Chips & dip'], ['cheese', 'Cheese board'], ['mushrooms', 'Mushrooms'], ['prawns', 'Prawns'], ['other', 'Type ingredients']];
 const FOOD = [['meat', MEAT], ['sides', SIDES], ['starters', STARTERS]]; // the three tick-many lists
 const MULTI = new Set(FOOD.map(([q]) => q));
 // What to buy, grouped by dish: each ticked food button, each typed-in dish (from the recipe book in
 // recipes.js, or the dish itself if the book doesn't know it) and the fire. Items only show once.
 const FIRE_SHOP = { wood: ['Braai wood', 'Firelighters'], charcoal: ['Charcoal', 'Firelighters'], briquettes: ['Briquettes', 'Firelighters'], gas: ['Gas refill'] };
-const plain = (t) => t.split(' ').slice(1).join(' '); // label without its emoji
 function buyGroups(a) {
   const groups = [];
   for (const [q, list] of FOOD) for (const [k, t] of list) {
     if (!a[q]?.[k]) continue;
-    if (k !== 'other') groups.push({ title: plain(t), items: BUTTONS[q]?.[k] || [plain(t)] });
+    if (k !== 'other') groups.push({ title: t, items: BUTTONS[q]?.[k] || [t] });
     else for (const x of otherList(a, q)) { const known = ingredientsFor(x); groups.push({ title: cap(x), items: known || [cap(x)], book: !!recipeFor(x) }); }
   }
   if (FIRE_SHOP[a.fire]) groups.push({ title: 'The fire', items: FIRE_SHOP[a.fire] });
@@ -49,10 +48,10 @@ function shopBox(el, a, bought = []) {
     for (const n of all) if (!seen.has(n)) { seen.add(n); if (usual.has(n.toLowerCase()) && !have.has(n)) pick.add(n); }
     for (const n of [...pick]) if (!all.includes(n) || have.has(n)) pick.delete(n); // dropped from the menu
     const count = store.shopping().filter((i) => !i.done).length;
-    el.innerHTML = `<h4>🛒 Add to my shopping list</h4>
+    el.innerHTML = `<h4>Add to my shopping list</h4>
       ${groups.length ? `<p class="muted">Tick what you need to buy. It goes on your shopping list when you save.</p>
         ${groups.map((g, gi) => { const open = g.items.filter((n) => !have.has(n)); const allIn = open.length && open.every((n) => pick.has(n));
-          return `<div class="bs-group"><b>${esc(g.title)}${g.book ? ' <small>📖 recipe</small>' : ''}${open.length > 1 ? `<button type="button" class="link bs-all" data-g="${gi}">${allIn ? 'Untick all' : 'Tick all'}</button>` : ''}</b>
+          return `<div class="bs-group"><b>${esc(g.title)}${g.book ? ' <small>recipe</small>' : ''}${open.length > 1 ? `<button type="button" class="link bs-all" data-g="${gi}">${allIn ? 'Untick all' : 'Tick all'}</button>` : ''}</b>
           ${g.items.map((n) => `<label class="bs-item${have.has(n) ? ' got' : ''}"><input type="checkbox" data-n="${esc(n)}" ${have.has(n) ? 'checked disabled' : pick.has(n) ? 'checked' : ''}><span>${esc(n)}</span>${have.has(n) ? '<small>on your list</small>' : usual.has(n.toLowerCase()) ? '<small class="usual">usually</small>' : ''}</label>`).join('')}</div>`; }).join('')}
         <p class="bs-sum">${pick.size ? `<b>${pick.size}</b> item${pick.size === 1 ? '' : 's'} will go on your shopping list` : 'Nothing ticked yet'}</p>`
         : '<p class="muted">Type what you\'re braaiing above, like "netvet burgers", and pick what to buy here.</p>'}
@@ -70,13 +69,13 @@ function shopBox(el, a, bought = []) {
   draw();
   return { draw, commit, buys };
 }
-export const TIME = [['morning', '🌅 Morning'], ['lunch', '☀️ Lunch'], ['afternoon', '🌤️ Afternoon'], ['evening', '🌇 Evening'], ['night', '🌙 Night']];
+export const TIME = [['morning', 'Morning'], ['lunch', 'Lunch'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ['night', 'Night']];
 export const FIRE = [['wood', 'Wood'], ['charcoal', 'Charcoal'], ['briquettes', 'Briquettes'], ['gas', 'Gas']];
 // The fire chips get the same line icons as the How to braai card.
 const FIRE_CHIPS = FIRE.map(([k, t]) => [k, `${OPT_ICON[k]}${t}`]);
 export const PEOPLE = [['1-2', '1–2'], ['3-5', '3–5'], ['6-10', '6–10'], ['10+', '10+']];
-export const WEATHER = [['perfect', '😎 Perfect'], ['windy', '🌬️ Windy'], ['rainy', '🌧️ Rainy'], ['hot', '🥵 Too hot'], ['cold', '🥶 Too cold']];
-export const FORECAST = [['spot', '🎯 Spot on'], ['close', '👌 Close'], ['off', '🙈 Way off']];
+export const WEATHER = [['perfect', 'Perfect'], ['windy', 'Windy'], ['rainy', 'Rainy'], ['hot', 'Too hot'], ['cold', 'Too cold']];
+export const FORECAST = [['spot', 'Spot on'], ['close', 'Close'], ['off', 'Way off']];
 
 // What this phone knows was answered: braai:plan:{day} holds the plan (JSON), braai:log:{day} is set once logged.
 const logKey = (day) => `braai:log:${day}`;
@@ -147,7 +146,7 @@ function planAsk(host, ask, view) {
   draft = null;
   host.innerHTML = `<section class="card braai-ask">
       <p class="eyebrow">Braai plans</p>
-      <h2>🔥 Are you braaiing today?</h2>
+      <h2>Are you braaiing today?</h2>
       <div class="bl-yesno three"><button class="btn btn-fire" data-p="yes">Yes!</button><button class="btn ghost" data-p="maybe">Maybe</button><button class="btn ghost" data-p="no">Not today</button></div>
     </section>`;
   host.querySelectorAll('[data-p]').forEach((b) => b.onclick = () => {
@@ -185,7 +184,7 @@ function planMeat(host, ask, view) {
 async function savePlanNow(host, ask, view, entry) {
   await saving(host, () => be.savePlan(ask.day, entry), () => {
     localStorage.setItem(planKey(ask.day), JSON.stringify(keepPlan(entry)));
-    return entry.plan === 'no' ? '👍 Noted. Maybe next time!' : `🔥 Lekker! We'll ask how it went later today.`;
+    return entry.plan === 'no' ? 'Noted. Maybe next time!' : `Lekker! We'll ask how it went later today.`;
   }, view);
 }
 
@@ -194,7 +193,7 @@ function logAsk(host, ask, view) {
   draft = null;
   host.innerHTML = `<section class="card braai-ask">
       <p class="eyebrow">Braai log</p>
-      <h2>🔥 Did you braai ${ask.when}?</h2>
+      <h2>Did you braai ${ask.when}?</h2>
       <div class="bl-yesno"><button class="btn btn-fire" id="blYes">Yes, I braaied!</button><button class="btn ghost" id="blNo">Not ${ask.when}</button></div>
     </section>`;
   host.querySelector('#blYes').onclick = () => {
@@ -244,7 +243,7 @@ async function saveLog(host, ask, view, entry) {
   await saving(host, () => be.saveBraai(ask.day, entry), () => {
     localStorage.setItem(logKey(ask.day), '1');
     if (entry.braai) { try { sessionStorage.setItem('braai:share', FOOD.flatMap(([q]) => entry.other?.[q] || []).join(', ')); } catch {} }
-    return entry.braai ? '🔥 Lekker! Saved to your braai log. <a href="#/tips/new/braai">Show the crew</a>' : '👍 Noted. Next time then!';
+    return entry.braai ? 'Lekker! Saved to your braai log. <a href="#/tips/new/braai">Show the crew</a>' : 'Noted. Next time then!';
   }, view);
 }
 
@@ -288,7 +287,7 @@ function learnHabits(all, plans) {
     const n = {}, show = {};
     for (const e of entries) {
       const typed = otherList(e, q);
-      const old = Object.keys(e[q] || {}).filter((k) => k !== 'other').map((k) => plain(labelOf(q === 'meat' ? [...list, ...OLD_MEAT] : list, k))).filter(Boolean);
+      const old = Object.keys(e[q] || {}).filter((k) => k !== 'other').map((k) => labelOf(q === 'meat' ? [...list, ...OLD_MEAT] : list, k)).filter(Boolean);
       for (const t of new Set([...typed, ...old].map((x) => x.trim()).filter(Boolean))) { const k = t.toLowerCase(); n[k] = (n[k] || 0) + 1; show[k] = show[k] || cap(t); }
     }
     foods[q] = Object.entries(n).sort((x, y) => y[1] - x[1]).slice(0, 6).map(([k]) => show[k]);
@@ -326,7 +325,7 @@ const foodBox = (q) => `<div class="bl-other always" data-other="${q}">
 function asTyped(a) {
   for (const [q, list] of FOOD) {
     const typed = otherList(a, q);
-    const fromButtons = Object.keys(a[q] || {}).filter((k) => k !== 'other').map((k) => plain(labelOf(q === 'meat' ? [...list, ...OLD_MEAT] : list, k))).filter(Boolean);
+    const fromButtons = Object.keys(a[q] || {}).filter((k) => k !== 'other').map((k) => labelOf(q === 'meat' ? [...list, ...OLD_MEAT] : list, k)).filter(Boolean);
     const all = [...new Set([...fromButtons, ...typed])];
     a.other = { ...(a.other || {}), [q]: all };
     a[q] = all.length ? { other: true } : undefined;
@@ -357,7 +356,7 @@ function bindChips(host, a, onChange) {
         usualBox.innerHTML = usual.length ? `<span>Your usual:</span>${usual.map((x) => `<button type="button" class="chip" data-u="${esc(x)}">+ ${esc(x)}</button>`).join('')}` : '';
         usualBox.querySelectorAll('[data-u]').forEach((b) => b.onclick = () => set([...items(), b.dataset.u]));
       }
-      ul.innerHTML = items().map((t, i) => `<li>${esc(t)}${recipeFor(t) ? ' <small title="In the recipe book">📖</small>' : ''}<button type="button" data-i="${i}" aria-label="Remove ${esc(t)}">✕</button></li>`).join('');
+      ul.innerHTML = items().map((t, i) => `<li>${esc(t)}<button type="button" data-i="${i}" aria-label="Remove ${esc(t)}">✕</button></li>`).join('');
       ul.querySelectorAll('[data-i]').forEach((b) => b.onclick = () => set(items().filter((_, i) => i !== +b.dataset.i)));
       inp.disabled = items().length >= OTHER_MAX;
       inp.placeholder = inp.disabled ? 'That\'s the most for one list' : items().length ? 'Add another…' : (OTHER_HINT[q] || 'What else?');
@@ -440,7 +439,7 @@ function draw() {
   const meatCount = {};
   braais.forEach(([, e]) => Object.keys(e.meat || {}).filter((k) => MEAT.some(([m]) => m === k && m !== 'other')).forEach((k) => { meatCount[k] = (meatCount[k] || 0) + 1; }));
   const fav = Object.entries(meatCount).sort((a, b) => b[1] - a[1])[0]?.[0];
-  const favFood = cal.habits?.foods?.meat?.[0] || (fav ? plain(label(MEAT, fav)) : '');
+  const favFood = cal.habits?.foods?.meat?.[0] || (fav ? label(MEAT, fav) : '');
   const upcoming = Object.entries(plans).filter(([d, p]) => d >= today && p.plan !== 'no' && !all[d]).sort(([a], [b]) => (a < b ? -1 : 1));
 
   // Month grid, Monday first.
@@ -451,12 +450,11 @@ function draw() {
     const planned = !e && key >= today && p && p.plan !== 'no';
     const tap = e?.braai || key >= today;
     const cls = ['bc-day', e?.braai ? `yes s${e.stars || 0}` : e ? 'no' : planned ? 'plan' : '', key === today ? 'today' : '', key >= today && !e ? 'future' : '', key === pick || key === edit ? 'on' : ''].filter(Boolean).join(' ');
-    const mark = e?.braai ? '🔥' : planned ? '📅' : '';
     const aria = e?.braai ? `braai, ${e.stars} stars` : planned ? 'braai planned' : key >= today ? 'plan a braai' : '';
-    cells += tap ? `<button class="${cls}" data-day="${key}" aria-label="${d} ${MONTHS[M - 1]}: ${aria}"><b>${d}</b><span>${mark}</span></button>` : `<span class="${cls}"><b>${d}</b></span>`;
+    cells += tap ? `<button class="${cls}" data-day="${key}" aria-label="${d} ${MONTHS[M - 1]}: ${aria}"><b>${d}</b></button>` : `<span class="${cls}"><b>${d}</b></span>`;
   }
 
-  const planBits = (p) => [p.time ? label(TIME, p.time) : '', p.people ? `👥 ${label(PEOPLE, p.people)} people` : '', label(FIRE, p.fire)].filter(Boolean).map(esc).join(' · ');
+  const planBits = (p) => [p.time ? label(TIME, p.time) : '', p.people ? `${label(PEOPLE, p.people)} people` : '', label(FIRE, p.fire)].filter(Boolean).map(esc).join(' · ');
   // One tag per food; "Other" shows each item that was typed in.
   const tags = (e) => {
     const t = FOOD.flatMap(([q, list]) => {
@@ -470,14 +468,14 @@ function draw() {
   const upRow = ([d, p]) => {
     const fc = cal.forecast(d);
     return `<li class="bc-item plan${d === edit ? ' on' : ''}"><button class="bc-open" data-day="${d}">
-        <div class="bc-top"><b>📅 ${d === today ? 'Today' : niceDay(d)}</b>${p.plan === 'maybe' ? '<span class="muted">Maybe</span>' : ''}<span class="bc-edit">Edit</span></div>
+        <div class="bc-top"><b>${d === today ? 'Today' : niceDay(d)}</b>${p.plan === 'maybe' ? '<span class="muted">Maybe</span>' : ''}<span class="bc-edit">Edit</span></div>
         ${tags(p)}
         ${planBits(p) ? `<p class="muted">${planBits(p)}</p>` : ''}
         ${fc ? `<p class="bc-fc">${esc(fc)}</p>` : ''}
       </button></li>`;
   };
   const row = ([d, e]) => {
-    const bits = [label(FIRE, e.fire), e.people ? `👥 ${label(PEOPLE, e.people)} people` : '', label(WEATHER, e.weather), e.forecast ? `Forecast: ${label(FORECAST, e.forecast)}` : ''].filter(Boolean);
+    const bits = [label(FIRE, e.fire), e.people ? `${label(PEOPLE, e.people)} people` : '', label(WEATHER, e.weather), e.forecast ? `Forecast: ${label(FORECAST, e.forecast)}` : ''].filter(Boolean);
     return `<li class="bc-item${d === pick ? ' on' : ''}" id="bc-${d}">
         <div class="bc-top"><b>${niceDay(d)}</b>${e.time ? `<span class="muted">${label(TIME, e.time)}</span>` : ''}${stars(e.stars || 0)}</div>
         ${tags(e)}
@@ -491,9 +489,9 @@ function draw() {
       ${braais.length ? `<div class="bc-stats">
         <div><b>${thisYear.length}</b><span>braai${thisYear.length === 1 ? '' : 's'} in ${Y}</span></div>
         <div><b>${avg.toFixed(1)}★</b><span>average</span></div>
-        <div><b>${favFood ? '🍖' : '–'}</b><span>${favFood ? esc(favFood) : 'favourite'}</span></div>
+        <div><b class="fav">${favFood ? esc(favFood) : '–'}</b><span>favourite</span></div>
       </div>` : ''}
-      ${habitLine(cal.habits) ? `<p class="bc-habit">🔁 ${esc(habitLine(cal.habits))}</p>` : ''}
+      ${habitLine(cal.habits) ? `<p class="bc-habit">${esc(habitLine(cal.habits))}</p>` : ''}
       <div class="bc-nav"><button class="btn ghost" id="bcPrev" aria-label="Previous month">‹</button><b>${MONTHS[M - 1]} ${Y}</b><button class="btn ghost" id="bcNext" aria-label="Next month">›</button></div>
       <div class="bc-grid">${cells}</div>
       <p class="muted bc-hint">Tap today or a day ahead to plan a braai.</p>

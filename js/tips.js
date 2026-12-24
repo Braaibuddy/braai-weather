@@ -114,7 +114,7 @@ async function renderList(view) {
       <h1 class="page-title">${TITLE}</h1>
       <div class="share"><a class="btn btn-fire" href="#/tips/new/braai">${CAMERA}Show your braai</a><a class="btn" href="#/tips/new/recipe">${BOOK}Share a recipe</a></div>
       ${top ? `<a class="card top-braaier" href="#/tips/${esc(top.postId)}">
-        <span class="trophy" aria-hidden="true">🏆</span>
+        <span class="trophy" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M17 5h3a3 3 0 0 1-3 4M7 5H4a3 3 0 0 0 3 4"/></svg></span>
         <div><p class="eyebrow">Top Braaier of last week</p><h3>${esc(top.name)}</h3>
         <p class="muted">${plural(top.points, 'star')} · best post “${esc(top.title)}”</p></div></a>` : ''}
       <div id="reports"></div>
@@ -155,7 +155,7 @@ async function drawReports(view) {
     return { item, id, cid, count: Object.keys(by || {}).length, t, c, gone: !t || (cid && !c) };
   });
   if (!items.length) { box.innerHTML = ''; return; }
-  box.innerHTML = `<section class="card reports"><h3>🚩 Reported (${items.length})</h3><p class="muted small">Only you see this. Delete removes it for everyone; Keep clears the report.</p>
+  box.innerHTML = `<section class="card reports"><h3>Reported (${items.length})</h3><p class="muted small">Only you see this. Delete removes it for everyone; Keep clears the report.</p>
     ${items.map((r) => `<div class="report">
       <p>${r.gone ? '<i class="muted">Already deleted</i>' : r.cid ? `Comment by <b>${esc(r.c.name)}</b>: “${esc(r.c.text.slice(0, 120))}”` : `Post by <b>${esc(r.t.name)}</b>: “${esc(r.t.title)}”`}
         <span class="muted small">· ${plural(r.count, 'report')}</span></p>
@@ -276,8 +276,8 @@ async function renderPost(view, id) {
       <div class="row start post-actions">
         <button type="button" class="btn wa-btn" data-wa="${esc(id)}">${WHATSAPP}WhatsApp</button>
         ${mine || owner ? '<button class="btn ghost" id="delPost">Delete</button>' : ''}
-        ${mine ? '' : '<button class="btn ghost" id="repPost">🚩 Report</button>'}
-        ${mine || t.uid === OWNER_UID ? '' : `<button class="btn ghost" data-block="${esc(t.uid)}" data-name="${esc(t.name)}">🚫 Block ${esc(t.name)}</button>`}
+        ${mine ? '' : '<button class="btn ghost" id="repPost">Report</button>'}
+        ${mine || t.uid === OWNER_UID ? '' : `<button class="btn ghost" data-block="${esc(t.uid)}" data-name="${esc(t.name)}">Block ${esc(t.name)}</button>`}
       </div>
     </article>
     <h2 class="section-title">Comments${cs.length ? ` (${cs.length})` : ''}</h2>
